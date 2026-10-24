@@ -1,0 +1,151 @@
+{
+  "timeline": {
+    "id": "tl-deepseek-demo",
+    "title": "DeepSeek 发展",
+    "summary": "从量化对冲背景到开源大模型生态的关键节点梳理（演示数据）。",
+    "coverGradient": ["#0d9488", "#1e3a5f"],
+    "rangeStart": "2023-04-01",
+    "rangeEnd": null,
+    "visibility": "private",
+    "nodeCount": 12
+  },
+  "phases": [
+    { "id": "ph-1", "name": "创立与定位", "sortOrder": 1, "colorToken": "teal" },
+    { "id": "ph-2", "name": "模型发布", "sortOrder": 2, "colorToken": "amber" },
+    { "id": "ph-3", "name": "开源与迭代", "sortOrder": 3, "colorToken": "violet" }
+  ],
+  "nodes": [
+    {
+      "id": "n-01",
+      "phaseId": "ph-1",
+      "occurredOn": "2023-05-16",
+      "sameDayOrder": 0,
+      "title": "幻方量化宣布成立 DeepSeek",
+      "summary": "以 AGI 为长期目标，独立研发大模型。",
+      "importance": "milestone",
+      "tags": ["公司", "战略"],
+      "sourceUrl": "https://www.deepseek.com/"
+    },
+    {
+      "id": "n-02",
+      "phaseId": "ph-1",
+      "occurredOn": "2023-11-02",
+      "sameDayOrder": 0,
+      "title": "DeepSeek LLM 首次对外技术披露",
+      "summary": "公布 67B 基座与训练思路，引发社区关注。",
+      "importance": "high",
+      "tags": ["模型", "技术"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-03",
+      "phaseId": "ph-2",
+      "occurredOn": "2024-01-05",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V2 发布",
+      "summary": "MoE 架构与性价比成为讨论焦点。",
+      "importance": "milestone",
+      "tags": ["发布", "MoE"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-04",
+      "phaseId": "ph-2",
+      "occurredOn": "2024-03-11",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V2 开源权重与论文",
+      "summary": "推动国内开源大模型生态活跃。",
+      "importance": "high",
+      "tags": ["开源", "论文"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-05",
+      "phaseId": "ph-2",
+      "occurredOn": "2024-05-06",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V2.5 能力升级",
+      "summary": "对话与代码能力增强，API 服务扩展。",
+      "importance": "normal",
+      "tags": ["迭代"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-06",
+      "phaseId": "ph-2",
+      "occurredOn": "2024-09-05",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V2.5 正式版与产品整合",
+      "summary": "网页/App 体验统一，开发者接入文档更新。",
+      "importance": "normal",
+      "tags": ["产品"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-07",
+      "phaseId": "ph-3",
+      "occurredOn": "2024-12-26",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V3 发布",
+      "summary": "新一代基座模型，训练效率与规模再升级。",
+      "importance": "milestone",
+      "tags": ["发布", "基座"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-08",
+      "phaseId": "ph-3",
+      "occurredOn": "2025-01-20",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-R1 推理模型发布",
+      "summary": "强调推理链与数学/代码表现，全球热度上升。",
+      "importance": "milestone",
+      "tags": ["推理", "R1"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-09",
+      "phaseId": "ph-3",
+      "occurredOn": "2025-01-20",
+      "sameDayOrder": 1,
+      "title": "R1 开源许可与社区复现讨论",
+      "summary": "同日第二条：开源策略与蒸馏生态。",
+      "importance": "high",
+      "tags": ["开源", "社区"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-10",
+      "phaseId": "ph-3",
+      "occurredOn": "2025-03-24",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V3-0324 小版本更新",
+      "summary": "工具调用与长上下文优化。",
+      "importance": "normal",
+      "tags": ["迭代"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-11",
+      "phaseId": "ph-3",
+      "occurredOn": "2025-08-21",
+      "sameDayOrder": 0,
+      "title": "DeepSeek-V3.1 发布",
+      "summary": "混合推理模式与 Agent 能力增强。",
+      "importance": "high",
+      "tags": ["发布", "Agent"],
+      "sourceUrl": null
+    },
+    {
+      "id": "n-12",
+      "phaseId": "ph-3",
+      "occurredOn": "2025-10-15",
+      "sameDayOrder": 0,
+      "title": "演示占位：下一里程碑",
+      "summary": "原型用占位节点，展示时间轴延伸感。",
+      "importance": "low",
+      "tags": ["演示"],
+      "sourceUrl": null
+    }
+  ]
+}

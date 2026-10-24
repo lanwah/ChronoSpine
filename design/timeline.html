@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeepSeek 发展 — ChronoSpine</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/timeline.css" />
+    <script src="js/protocol-guard.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />
+          </svg>
+        </span>
+        ChronoSpine
+      </a>
+      <nav class="nav-actions">
+        <a class="btn btn-ghost" href="share.html">分享预览</a>
+        <button type="button" class="btn btn-ghost" id="btn-export-json">
+          导出 JSON
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-add-node">
+          添加节点
+        </button>
+      </nav>
+    </header>
+
+    <div class="timeline-shell">
+      <aside class="timeline-sidebar">
+        <h2 id="timeline-title">…</h2>
+        <p class="meta" id="timeline-summary">…</p>
+
+        <div class="filter-stack">
+          <div class="field">
+            <label for="filter-keyword">搜索节点</label>
+            <input
+              class="input"
+              id="filter-keyword"
+              type="search"
+              placeholder="标题、摘要或标签"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="filter-phase">阶段</label>
+            <select class="select" id="filter-phase"></select>
+          </div>
+          <div>
+            <span class="field label" style="margin-bottom: 0.5rem">标签筛选</span>
+            <div class="tag-cloud" id="tag-cloud"></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="timeline-main" aria-label="竖向时间轴">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <span class="chip" id="node-count-chip">演示数据 · 12 节点</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon-only"
+              data-panel-toggle="sidebar"
+            >
+              筛选
+            </button>
+          </div>
+          <div class="toolbar-group">
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon-only"
+              data-panel-toggle="detail"
+            >
+              详情
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              id="sort-toggle"
+              aria-pressed="true"
+            >
+              时间正序
+            </button>
+          </div>
+        </div>
+        <div class="spine-track" id="spine-track"></div>
+      </section>
+
+      <aside class="timeline-detail" id="node-detail-panel" aria-live="polite">
+        <p class="empty-state">选择时间轴上的节点查看详情</p>
+      </aside>
+    </div>
+
+    <dialog class="modal-dialog" id="node-editor-dialog">
+      <div class="modal-header">
+        <h2 id="node-editor-title">添加事件节点</h2>
+        <button type="button" class="btn btn-ghost" data-action="cancel">关闭</button>
+      </div>
+      <form id="node-editor-form">
+        <div class="modal-grid">
+          <div class="field-row-2">
+            <div class="field">
+              <label for="ne-occurred">日期（必填）</label>
+              <input class="input" id="ne-occurred" name="occurredOn" type="date" required />
+            </div>
+            <div class="field">
+              <label for="ne-importance">重要性</label>
+              <select class="select" id="ne-importance" name="importance">
+                <option value="low">低</option>
+                <option value="normal" selected>普通</option>
+                <option value="high">高</option>
+                <option value="milestone">里程碑</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ne-title">标题（必填）</label>
+            <input class="input" id="ne-title" name="title" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="ne-summary">摘要</label>
+            <input class="input" id="ne-summary" name="summary" maxlength="200" />
+          </div>
+          <div class="field">
+            <label for="ne-desc">描述</label>
+            <textarea class="input" id="ne-desc" name="description"></textarea>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label for="ne-phase">阶段</label>
+              <select class="select" id="ne-phase" name="phaseId"></select>
+            </div>
+            <div class="field">
+              <label for="ne-tags">标签</label>
+              <input class="input" id="ne-tags" name="tags" placeholder="逗号分隔，如：发布、开源" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ne-source">来源链接</label>
+            <input class="input" id="ne-source" name="sourceUrl" type="url" placeholder="https://" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" data-action="delete" hidden>
+            删除节点
+          </button>
+          <div class="btn-group" style="margin-left: auto">
+            <button type="button" class="btn btn-ghost" data-action="cancel">取消</button>
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="js/mock-data.js"></script>
+    <script src="js/export-json.js"></script>
+    <script src="js/node-editor.js"></script>
+    <script src="js/timeline-view.js"></script>
+    <script>
+      ChronoSpine.initTimelineView({ readOnly: false });
+    </script>
+  </body>
+</html>

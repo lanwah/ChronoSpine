@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChronoSpine — 竖向时间轴</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/pages.css" />
+    <script src="js/protocol-guard.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />
+          </svg>
+        </span>
+        ChronoSpine
+      </a>
+      <nav class="nav-actions">
+        <a class="btn btn-ghost" href="README.md" title="请在本机用编辑器查看；浏览器会直接显示 Markdown 源码"
+          >设计说明</a
+        >
+        <button type="button" class="btn btn-ghost" disabled title="MVP 原型未实现">
+          登录
+        </button>
+        <button type="button" class="btn btn-primary" disabled title="MVP 原型未实现">
+          新建时间轴
+        </button>
+      </nav>
+    </header>
+
+    <main class="page-home">
+      <section class="hero">
+        <span class="hero-eyebrow">Vertical timeline · 可追溯</span>
+        <h1>用脊柱般的时间轴<br />记录事物如何长成</h1>
+        <p>
+          ChronoSpine 以竖向轴心视图串联重要事件节点，支持阶段分组、检索筛选与只读分享。当前为设计原型，演示数据见 DeepSeek 发展时间轴。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="timeline.html">打开演示时间轴</a>
+          <a class="btn btn-ghost" href="share.html">预览只读分享页</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="library-heading">
+        <div class="section-title">
+          <h2 id="library-heading">我的时间轴</h2>
+          <span class="chip">原型 · 2 条</span>
+        </div>
+        <div class="timeline-grid" id="timeline-grid"></div>
+      </section>
+
+      <section class="feature-strip" aria-label="MVP 能力预览">
+        <div class="feature-item">
+          <strong>竖向脊柱视图</strong>
+          <span>节点沿中心轴交替排布，阶段标签分组</span>
+        </div>
+        <div class="feature-item">
+          <strong>节点 CRUD</strong>
+          <span>日期、标题、描述、标签、来源与附件字段</span>
+        </div>
+        <div class="feature-item">
+          <strong>检索与筛选</strong>
+          <span>关键词、标签、多时间轴与 JSON 导出（待实现）</span>
+        </div>
+        <div class="feature-item">
+          <strong>只读分享</strong>
+          <span>独立分享页样式见 share.html</span>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/mock-data.js"></script>
+    <script>
+      const TIMELINE_LIBRARY = window.ChronoSpine.TIMELINE_LIBRARY;
+      const grid = document.getElementById("timeline-grid");
+      grid.innerHTML = TIMELINE_LIBRARY.map((tl) => {
+        const href =
+          tl.id === "tl-deepseek-demo" ? "timeline.html" : "#";
+        const clickable =
+          tl.id === "tl-deepseek-demo"
+            ? "card card-interactive timeline-card"
+            : "card timeline-card";
+        const grad = `linear-gradient(135deg, ${tl.gradient[0]}, ${tl.gradient[1]})`;
+        return `
+          <a href="${href}" class="${clickable}" style="text-decoration:none;color:inherit">
+            <div class="timeline-card-cover" style="background:${grad}"></div>
+            <div class="timeline-card-body">
+              <h3>${tl.title}</h3>
+              <p>${tl.summary}</p>
+              <div class="timeline-card-footer">
+                <span>${tl.nodeCount} 个节点</span>
+                <span>更新 ${tl.updatedAt}</span>
+              </div>
+            </div>
+          </a>`;
+      }).join("");
+    </script>
+  </body>
+</html>

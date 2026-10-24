@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>分享 · DeepSeek 发展 — ChronoSpine</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/timeline.css" />
+    <script src="js/protocol-guard.js"></script>
+  </head>
+  <body>
+    <div class="share-banner">
+      只读分享视图 · 链接示例 <strong>/s/demo-token</strong> · 不可编辑
+    </div>
+    <header class="app-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />
+          </svg>
+        </span>
+        ChronoSpine
+      </a>
+      <nav class="nav-actions">
+        <a class="btn btn-ghost" href="timeline.html">返回编辑视图</a>
+      </nav>
+    </header>
+
+    <div class="timeline-shell" style="grid-template-columns: 1fr var(--detail-w)">
+      <section class="timeline-main" aria-label="竖向时间轴只读">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <h2 style="margin:0;font-size:1.1rem" id="timeline-title">…</h2>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-ghost" id="sort-toggle">时间正序</button>
+          </div>
+        </div>
+        <p
+          id="timeline-summary"
+          style="max-width:720px;margin:0 auto 1rem;color:var(--text-secondary);font-size:0.9rem"
+        ></p>
+        <div class="spine-track" id="spine-track"></div>
+      </section>
+
+      <aside class="timeline-detail" id="node-detail-panel"></aside>
+    </div>
+
+    <script src="js/mock-data.js"></script>
+    <script src="js/export-json.js"></script>
+    <script src="js/node-editor.js"></script>
+    <script src="js/timeline-view.js"></script>
+    <script>
+      ChronoSpine.initTimelineView({ readOnly: true });
+    </script>
+  </body>
+</html>

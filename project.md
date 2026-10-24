@@ -8,11 +8,15 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 原始需求已写入 [docs/origin.md](docs/origin.md)。
 - 已启用序号提交规范（`.cursor/rules/sequential-commit-msg.mdc`）与项目看板规则（`.cursor/rules/project-board.mdc`）。
 - 已建立 `plans/`、`design/` 目录；尚无应用代码与依赖清单。
+- `design/` 静态原型可交互（节点 CRUD 会话内、JSON 导出、筛选）；入口 [design/index.html](design/index.html)。
+- [plans/mvp-phases.md](plans/mvp-phases.md) 已起草 SPA+API+PG 分阶段计划。
 
 ## 关键决策
 - 竖向时间轴为核心差异点；MVP 不做以横向时间轴为主视图（见 `docs/origin.md` §6）。
 - 界面先中文、命名英文，预留 i18n（见 `docs/origin.md` §5）。
 - Git 提交首行格式：`#序号 说明`（见 `.cursor/rules/sequential-commit-msg.mdc`）。
+- UI 视觉：深色 + teal 脊柱轴（以 `design/` 原型为准）。
+- 技术路线：SPA 前端 + REST/JSON API + PostgreSQL（分阶段见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 
 ## 待办
 - 确定技术栈与工程骨架（前端/后端/存储）。
@@ -24,4 +28,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - MVP 清单同时覆盖账号、分享与导出，范围偏大；需分阶段验收，避免首版无法闭环。
 
 ## 下一步
-与用户确认技术栈选型，并在 `plans/` 起草可验收的 MVP 分阶段实施计划。
+按 [plans/mvp-phases.md](plans/mvp-phases.md) 阶段 0 搭建 monorepo 骨架（web + api + Postgres），并将 design tokens 迁入前端主题。

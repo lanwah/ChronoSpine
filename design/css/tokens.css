@@ -1,0 +1,37 @@
+:root {
+  color-scheme: dark;
+
+  --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, monospace;
+
+  --bg-deep: #070b10;
+  --bg-elevated: #0f1620;
+  --bg-panel: #141c28;
+  --bg-hover: #1a2433;
+
+  --spine-glow: #2dd4bf;
+  --spine-core: #14b8a6;
+  --accent-amber: #fbbf24;
+  --accent-violet: #a78bfa;
+
+  --text-primary: #eef4fb;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(45, 212, 191, 0.35);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --shadow-glow: 0 0 40px rgba(45, 212, 191, 0.15);
+
+  --header-h: 64px;
+  --sidebar-w: 280px;
+  --detail-w: 360px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
