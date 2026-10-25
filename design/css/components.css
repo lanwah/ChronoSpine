@@ -172,13 +172,20 @@
 }
 
 .modal-dialog {
-  width: min(480px, calc(100vw - 2rem));
+  width: min(640px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--bg-panel);
   color: var(--text-primary);
   box-shadow: var(--shadow-soft), var(--shadow-glow);
+}
+
+.modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .modal-dialog::backdrop {
@@ -188,6 +195,11 @@
 
 .modal-dialog form {
   padding: 1.25rem 1.35rem 1.35rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
 }
 
 .modal-header {
@@ -206,12 +218,19 @@
 .modal-grid {
   display: grid;
   gap: 0.85rem;
+  min-width: 0;
 }
 
 .modal-grid .field-row-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.75rem;
+}
+
+.modal-grid .field-row-2 .input,
+.modal-grid .field-row-2 .select {
+  min-width: 0;
+  width: 100%;
 }
 
 @media (max-width: 480px) {

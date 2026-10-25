@@ -79,6 +79,9 @@
             >
               详情
             </button>
+            <button type="button" class="btn btn-ghost" id="btn-scroll-now">
+              定位至今
+            </button>
             <button
               type="button"
               class="btn btn-ghost"
@@ -106,8 +109,14 @@
         <div class="modal-grid">
           <div class="field-row-2">
             <div class="field">
-              <label for="ne-occurred">日期（必填）</label>
-              <input class="input" id="ne-occurred" name="occurredOn" type="date" required />
+              <label for="ne-occurred-at">发生时间（必填，精确到分钟）</label>
+              <input
+                class="input"
+                id="ne-occurred-at"
+                name="occurredAt"
+                type="datetime-local"
+                required
+              />
             </div>
             <div class="field">
               <label for="ne-importance">重要性</label>
@@ -141,10 +150,43 @@
               <input class="input" id="ne-tags" name="tags" placeholder="逗号分隔，如：发布、开源" />
             </div>
           </div>
-          <div class="field">
-            <label for="ne-source">来源链接</label>
-            <input class="input" id="ne-source" name="sourceUrl" type="url" placeholder="https://" />
+          <div class="field-row-2">
+            <div class="field">
+              <label for="ne-source-label">事件源名称</label>
+              <input
+                class="input"
+                id="ne-source-label"
+                name="eventSourceLabel"
+                placeholder="如：官方公告"
+              />
+            </div>
+            <div class="field">
+              <label for="ne-source-url">事件源链接</label>
+              <input
+                class="input"
+                id="ne-source-url"
+                name="eventSourceUrl"
+                type="url"
+                placeholder="https://"
+              />
+            </div>
           </div>
+          <fieldset class="editor-fieldset">
+            <legend>同题事件（第三方平行报道）</legend>
+            <p class="field-hint">同一主题在不同渠道的记录，如 IT之家、OpenRouter、公众号等。</p>
+            <div id="ne-same-topic-list"></div>
+            <button type="button" class="btn btn-ghost" data-action="add-same-topic">
+              + 添加同题报道
+            </button>
+          </fieldset>
+          <fieldset class="editor-fieldset">
+            <legend>事件进展</legend>
+            <p class="field-hint">每条进展可单独填写事件源与同题报道，最新一条在详情中作为「最新进展」展示。</p>
+            <div id="ne-progress-list"></div>
+            <button type="button" class="btn btn-ghost" data-action="add-progress">
+              + 添加进展
+            </button>
+          </fieldset>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-danger" data-action="delete" hidden>
@@ -159,6 +201,8 @@
     </dialog>
 
     <script src="js/mock-data.js"></script>
+    <script src="js/source-utils.js"></script>
+    <script src="js/datetime-utils.js"></script>
     <script src="js/export-json.js"></script>
     <script src="js/node-editor.js"></script>
     <script src="js/timeline-view.js"></script>
