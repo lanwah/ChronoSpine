@@ -278,3 +278,39 @@ textarea.input {
     display: inline-flex;
   }
 }
+
+.view-mode-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.view-mode-toggle__btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.view-mode-toggle__btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.view-mode-toggle__btn.is-active {
+  color: #042f2e;
+  background: linear-gradient(135deg, var(--spine-core), #0d9488);
+  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35);
+}
+
+.view-mode-toggle__btn + .view-mode-toggle__btn {
+  border-left: 1px solid var(--border-subtle);
+}

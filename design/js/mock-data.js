@@ -28,7 +28,11 @@ const DEMO_TIMELINE = {
         "DeepSeek 作为幻方量化旗下独立 AGI 研究主体对外亮相，强调长期投入基础研究与大模型训练能力。",
       importance: "milestone",
       tags: ["公司", "战略"],
-      eventSource: { label: "DeepSeek 官网", url: "https://www.deepseek.com/" },
+      eventSource: {
+        label: "DeepSeek 官网",
+        url: "https://www.deepseek.com/",
+        occurredAt: "2023-05-16T09:30",
+      },
       sourceUrl: "https://www.deepseek.com/",
       sameTopicEvents: [],
       progress: [],
@@ -51,11 +55,13 @@ const DEMO_TIMELINE = {
           label: "DeepSeek 67B 技术解读",
           publisher: "机器之心",
           url: "https://example.com/jiqizhixin-deepseek-llm",
+          occurredAt: "2023-11-02T16:20",
         },
         {
           label: "国产大模型新势力 DeepSeek 亮相",
           publisher: "量子位",
           url: "https://example.com/qbit-deepseek",
+          occurredAt: "2023-11-03T09:45",
         },
       ],
       progress: [],
@@ -139,6 +145,7 @@ const DEMO_TIMELINE = {
       eventSource: {
         label: "官方发布说明",
         url: "https://www.deepseek.com/",
+        occurredAt: "2024-12-26T10:00",
       },
       sourceUrl: "https://www.deepseek.com/",
       sameTopicEvents: [
@@ -146,16 +153,19 @@ const DEMO_TIMELINE = {
           label: "DeepSeek V3 上线 OpenRouter",
           publisher: "OpenRouter",
           url: "https://example.com/openrouter-v3",
+          occurredAt: "2024-12-26T11:20",
         },
         {
           label: "DeepSeek 发布 V3 模型",
           publisher: "IT之家",
           url: "https://example.com/ithome-v3",
+          occurredAt: "2024-12-26T12:45",
         },
         {
           label: "DeepSeek V3 首日实测",
           publisher: "某 AI 公众号",
           url: null,
+          occurredAt: "2024-12-26T15:30",
         },
       ],
       progress: [
@@ -167,12 +177,14 @@ const DEMO_TIMELINE = {
           eventSource: {
             label: "官方同步公告",
             url: "https://www.deepseek.com/",
+            occurredAt: "2024-12-26T10:05",
           },
           sameTopicEvents: [
             {
               label: "V3 发布首日评测汇总",
               publisher: "知乎",
               url: "https://example.com/zhihu-v3-day1",
+              occurredAt: "2024-12-26T18:00",
             },
           ],
         },
@@ -184,12 +196,14 @@ const DEMO_TIMELINE = {
           eventSource: {
             label: "技术报告 PDF",
             url: "https://example.com/deepseek-v3-report",
+            occurredAt: "2024-12-27T14:30",
           },
           sameTopicEvents: [
             {
               label: "DeepSeek V3 训练成本解读",
               publisher: "36氪",
               url: "https://example.com/36kr-v3-cost",
+              occurredAt: "2024-12-27T17:10",
             },
           ],
         },
@@ -201,17 +215,20 @@ const DEMO_TIMELINE = {
           eventSource: {
             label: "API 文档更新",
             url: "https://example.com/deepseek-api-preview",
+            occurredAt: "2025-01-08T09:15",
           },
           sameTopicEvents: [
             {
               label: "开发者接入 V3 预览版体验",
               publisher: "Hacker News",
               url: "https://example.com/hn-v3-preview",
+              occurredAt: "2025-01-08T14:20",
             },
             {
               label: "V3 API 预览实测",
               publisher: "少数派",
               url: "https://example.com/sspai-v3-api",
+              occurredAt: "2025-01-08T20:00",
             },
           ],
         },
@@ -228,13 +245,18 @@ const DEMO_TIMELINE = {
       description: "R1 将推理能力与开源策略推上舆论焦点。",
       importance: "milestone",
       tags: ["推理", "R1"],
-      eventSource: { label: "R1 发布公告", url: "https://www.deepseek.com/" },
+      eventSource: {
+        label: "R1 发布公告",
+        url: "https://www.deepseek.com/",
+        occurredAt: "2025-01-20T08:00",
+      },
       sourceUrl: "https://www.deepseek.com/",
       sameTopicEvents: [
         {
           label: "DeepSeek R1 引发全球 AI 圈震动",
           publisher: "Reuters",
           url: "https://example.com/reuters-r1",
+          occurredAt: "2025-01-20T10:30",
         },
       ],
       progress: [

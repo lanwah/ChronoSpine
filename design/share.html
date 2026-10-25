@@ -36,10 +36,32 @@
             <h2 style="margin:0;font-size:1.1rem" id="timeline-title">…</h2>
           </div>
           <div class="toolbar-group">
+            <div class="view-mode-toggle" role="group" aria-label="浏览模式">
+              <button
+                type="button"
+                class="view-mode-toggle__btn"
+                data-view-mode="sidebar"
+                aria-pressed="true"
+              >
+                侧栏子轴
+              </button>
+              <button
+                type="button"
+                class="view-mode-toggle__btn"
+                data-view-mode="drill"
+                aria-pressed="false"
+              >
+                主轴下钻
+              </button>
+            </div>
             <button type="button" class="btn btn-ghost" id="btn-scroll-now">定位至今</button>
             <button type="button" class="btn btn-ghost" id="sort-toggle">时间正序</button>
           </div>
         </div>
+        <nav class="spine-nav-context" id="spine-nav-context" hidden aria-label="下钻导航">
+          <button type="button" class="btn btn-ghost" id="btn-spine-back">返回</button>
+          <ol class="spine-breadcrumb" id="spine-breadcrumb"></ol>
+        </nav>
         <p
           id="timeline-summary"
           style="max-width:720px;margin:0 auto 1rem;color:var(--text-secondary);font-size:0.9rem"
@@ -55,6 +77,7 @@
     <script src="js/datetime-utils.js"></script>
     <script src="js/export-json.js"></script>
     <script src="js/node-editor.js"></script>
+    <script src="js/spine-items.js"></script>
     <script src="js/timeline-view.js"></script>
     <script>
       ChronoSpine.initTimelineView({ readOnly: true });

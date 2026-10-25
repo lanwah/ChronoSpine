@@ -6,10 +6,19 @@ const formatNodeDateTime = (node) => CS.formatNodeDateTime(node);
 const formatInstant = (value) => CS.formatInstant(value);
 const normalizeNodeFields = (node) => CS.normalizeNodeFields(node);
 
+const VIEW_MODE_KEY = "chronoSpine.viewMode";
+
 const phaseClass = {
   teal: "phase-header--teal",
   amber: "phase-header--amber",
   violet: "phase-header--violet",
+};
+
+const SPINE_KIND_CLASS = {
+  source: "spine-item--source",
+  sameTopic: "spine-item--same-topic",
+  progress: "spine-item--progress",
+  latestProgress: "spine-item--latest",
 };
 
 function compareNodes(a, b, sortAsc) {
@@ -49,6 +58,22 @@ function nowInsertAfterIndex(nodes) {
   return nodes.length - 1;
 }
 
+function loadViewMode() {
+  try {
+    return localStorage.getItem(VIEW_MODE_KEY) === "drill" ? "drill" : "sidebar";
+  } catch {
+    return "sidebar";
+  }
+}
+
+function saveViewMode(mode) {
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    /* ignore */
+  }
+}
+
 function renderNowMarkerHtml() {
   const label = formatInstant(new Date());
   return `
@@ -64,7 +89,6 @@ function renderNowMarkerHtml() {
     </div>`;
 }
 
-/** 事件源 + 同题，与节点小时间轴同结构的迷你轴（时间轴 1） */
 function renderSourceSameTopicItems(context, opts = {}) {
   const sourceLinkClass = opts.sourceLinkClass || "source-link";
   const sameTopicKind = opts.sameTopicKind || "同题事件";
@@ -164,6 +188,12 @@ function renderNodeContextTimeline(node) {
   </section>`;
 }
 
+function formatSpineItemTime(item) {
+  if (!item.occurredAt) return "—";
+  const label = formatInstant(item.occurredAt);
+  return item.approximate ? `约 ${label}` : label;
+}
+
 function initTimelineView(options = {}) {
   const { readOnly = false, scrollToNowOnInit = true } = options;
   const defaultData = window.ChronoSpine.DEMO_TIMELINE;
@@ -177,6 +207,9 @@ function initTimelineView(options = {}) {
     activeTags: new Set(),
     activePhaseId: "",
     selectedId: null,
+    viewMode: loadViewMode(),
+    navStack: [{ type: "main" }],
+    selectedKey: null,
   };
 
   const els = {
@@ -195,10 +228,52 @@ function initTimelineView(options = {}) {
     main: document.querySelector(".timeline-main"),
     sidebar: document.querySelector(".timeline-sidebar"),
     detailPanel: document.querySelector(".timeline-detail"),
+    navContext: document.getElementById("spine-nav-context"),
+    navBack: document.getElementById("btn-spine-back"),
+    breadcrumb: document.getElementById("spine-breadcrumb"),
+    viewModeButtons: document.querySelectorAll("[data-view-mode]"),
+    filterHint: document.getElementById("filter-drill-hint"),
   };
 
   if (els.title) els.title.textContent = data.timeline.title;
   if (els.summary) els.summary.textContent = data.timeline.summary;
+
+  function getNode(id) {
+    return data.nodes.find((n) => n.id === id) || null;
+  }
+
+  function getProgress(nodeId, progressId) {
+    const node = getNode(nodeId);
+    if (!node) return null;
+    return (node.progress || []).find((p) => p.id === progressId) || null;
+  }
+
+  function currentFrame() {
+    return state.navStack[state.navStack.length - 1] || { type: "main" };
+  }
+
+  function isDrilled() {
+    return state.viewMode === "drill" && state.navStack.length > 1;
+  }
+
+  function isMainDrillView() {
+    return state.viewMode === "drill" && state.navStack.length === 1;
+  }
+
+  function currentSpineItems() {
+    const frame = currentFrame();
+    if (frame.type === "node") {
+      const node = getNode(frame.nodeId);
+      return node ? CS.buildNodeSpineItems(node) : [];
+    }
+    if (frame.type === "progress") {
+      const node = getNode(frame.nodeId);
+      const progress = getProgress(frame.nodeId, frame.progressId);
+      if (!node || !progress) return [];
+      return CS.buildProgressSpineItems(node, progress);
+    }
+    return [];
+  }
 
   function syncCount() {
     if (els.nodeCount) {
@@ -222,9 +297,7 @@ function initTimelineView(options = {}) {
       list = list.filter((n) => n.phaseId === state.activePhaseId);
     }
     if (state.activeTags.size) {
-      list = list.filter((n) =>
-        n.tags.some((t) => state.activeTags.has(t))
-      );
+      list = list.filter((n) => n.tags.some((t) => state.activeTags.has(t)));
     }
     list.sort((a, b) => compareNodes(a, b, state.sortAsc));
     return list;
@@ -243,11 +316,131 @@ function initTimelineView(options = {}) {
   }
 
   function selectNodeById(id) {
-    const node = data.nodes.find((n) => n.id === id);
+    const node = getNode(id);
     if (!node) return;
     state.selectedId = id;
-    renderTrack();
-    renderDetail(node);
+    state.selectedKey = null;
+    syncTrackSelection();
+    renderDetail();
+  }
+
+  /** 仅更新选中高亮，避免单击后重绘 DOM 导致双击失效 */
+  function syncTrackSelection() {
+    if (!els.track) return;
+    els.track.querySelectorAll(".node-card.is-selected").forEach((card) => {
+      card.classList.remove("is-selected");
+    });
+    if (state.viewMode === "drill" && !isMainDrillView() && state.selectedKey) {
+      els.track
+        .querySelector(`[data-spine-key="${state.selectedKey}"] .node-card`)
+        ?.classList.add("is-selected");
+      return;
+    }
+    if (state.selectedId) {
+      els.track
+        .querySelector(`.node-row[data-node-id="${state.selectedId}"] .node-card`)
+        ?.classList.add("is-selected");
+    }
+  }
+
+  function syncViewModeUi() {
+    els.viewModeButtons?.forEach((btn) => {
+      const active = btn.dataset.viewMode === state.viewMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function syncDrillUi() {
+    const drilled = isDrilled();
+    els.navContext?.toggleAttribute("hidden", !drilled);
+    els.sidebar?.classList.toggle("is-drill-locked", drilled);
+    if (els.filterHint) {
+      els.filterHint.hidden = !drilled;
+    }
+    const mainLevel = state.viewMode === "sidebar" || state.navStack.length === 1;
+    if (els.sortToggle) els.sortToggle.disabled = !mainLevel;
+    if (els.scrollNow) els.scrollNow.disabled = !mainLevel;
+  }
+
+  function renderBreadcrumb() {
+    if (!els.breadcrumb) return;
+    const crumbs = [{ label: data.timeline.title, index: 0 }];
+    state.navStack.forEach((frame, i) => {
+      if (i === 0) return;
+      if (frame.type === "node") {
+        const node = getNode(frame.nodeId);
+        crumbs.push({ label: node?.title || "节点", index: i });
+      } else if (frame.type === "progress") {
+        const progress = getProgress(frame.nodeId, frame.progressId);
+        crumbs.push({ label: progress?.title || "进展", index: i });
+      }
+    });
+
+    els.breadcrumb.innerHTML = crumbs
+      .map(
+        (crumb, i) => `
+      <li>
+        ${
+          i === crumbs.length - 1
+            ? `<span class="spine-breadcrumb__current" aria-current="page">${CS.escapeHtml(crumb.label)}</span>`
+            : `<button type="button" class="spine-breadcrumb__link" data-crumb-index="${crumb.index}">${CS.escapeHtml(crumb.label)}</button>`
+        }
+      </li>`
+      )
+      .join("");
+
+    els.breadcrumb.querySelectorAll("[data-crumb-index]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        jumpToCrumb(Number(btn.dataset.crumbIndex));
+      });
+    });
+  }
+
+  function jumpToCrumb(index) {
+    if (index < 0 || index >= state.navStack.length) return;
+    state.navStack = state.navStack.slice(0, index + 1);
+    state.selectedKey = null;
+    renderCenter();
+    renderNavContext();
+    renderDetail();
+    syncDrillUi();
+  }
+
+  function popNav() {
+    if (state.navStack.length <= 1) return;
+    state.navStack.pop();
+    state.selectedKey = null;
+    renderCenter();
+    renderNavContext();
+    renderDetail();
+    syncDrillUi();
+  }
+
+  function pushNav(frame) {
+    state.navStack.push(frame);
+    state.selectedKey = null;
+    renderCenter();
+    renderNavContext();
+    renderDetail();
+    syncDrillUi();
+  }
+
+  function renderNavContext() {
+    renderBreadcrumb();
+    syncDrillUi();
+  }
+
+  function setViewMode(mode) {
+    if (mode === state.viewMode) return;
+    state.viewMode = mode;
+    state.navStack = [{ type: "main" }];
+    state.selectedKey = null;
+    saveViewMode(mode);
+    syncViewModeUi();
+    renderCenter();
+    renderDetail();
+    renderNavContext();
   }
 
   function renderPhaseFilter() {
@@ -263,8 +456,9 @@ function initTimelineView(options = {}) {
         )
         .join("");
     els.phaseFilter.onchange = () => {
+      if (isDrilled()) return;
       state.activePhaseId = els.phaseFilter.value;
-      renderTrack();
+      renderCenter();
     };
   }
 
@@ -281,16 +475,129 @@ function initTimelineView(options = {}) {
       .join("");
     els.tagCloud.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (isDrilled()) return;
         const t = btn.dataset.tag;
         if (state.activeTags.has(t)) state.activeTags.delete(t);
         else state.activeTags.add(t);
         renderTags();
-        renderTrack();
+        renderCenter();
       });
     });
   }
 
-  function renderDetail(node) {
+  function renderNodeOverview(node, opts = {}) {
+    const esc = CS.escapeHtml || ((s) => s);
+    const { showActions = false, heading = "h3" } = opts;
+    const thirdPartyBadge = CS.isThirdPartyOnly(node)
+      ? ' · <span class="badge-third-party-only">仅第三方报道</span>'
+      : "";
+    const editBlock =
+      showActions && !readOnly
+        ? `<div class="detail-actions">
+            <button type="button" class="btn btn-ghost" data-detail-action="edit">编辑</button>
+            <button type="button" class="btn btn-ghost" data-detail-action="delete">删除</button>
+          </div>`
+        : "";
+
+    return `
+      <div class="detail-meta">${formatNodeDateTime(node)}${
+      node.importance === "milestone"
+        ? ' · <span class="badge-milestone">里程碑</span>'
+        : ""
+    }${thirdPartyBadge}</div>
+      <${heading}>${esc(node.title)}</${heading}>
+      <div class="detail-body">${esc(node.description || node.summary)}</div>
+      ${
+        node.eventSource
+          ? `<section class="detail-section"><h4 class="detail-section-title">事件源</h4>${CS.renderSourceLinkHtml(node.eventSource, "detail-source-link")}</section>`
+          : ""
+      }
+      ${
+        node.sameTopicEvents?.length
+          ? `<section class="detail-section"><h4 class="detail-section-title">同题事件</h4><div class="same-topic-wrap">${CS.renderSameTopicChipsHtml(node.sameTopicEvents)}</div></section>`
+          : ""
+      }
+      <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.35rem">
+        ${node.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}
+      </div>
+      ${editBlock}`;
+  }
+
+  function renderProgressOverview(node, progress) {
+    const esc = CS.escapeHtml || ((s) => s);
+    const thirdPartyBadge = CS.isThirdPartyOnly(progress)
+      ? ' · <span class="badge-third-party-only">仅第三方报道</span>'
+      : "";
+    return `
+      <div class="detail-meta">${formatInstant(progress.occurredAt)}${thirdPartyBadge}</div>
+      <h3>${esc(progress.title)}</h3>
+      ${progress.summary ? `<div class="detail-body">${esc(progress.summary)}</div>` : ""}
+      <p class="field-hint">所属节点：${esc(node.title)}</p>
+      ${
+        progress.eventSource
+          ? `<section class="detail-section"><h4 class="detail-section-title">事件源</h4>${CS.renderSourceLinkHtml(progress.eventSource, "detail-source-link")}</section>`
+          : CS.isThirdPartyOnly(progress)
+            ? `<section class="detail-section"><span class="badge-third-party-only">仅第三方报道</span></section>`
+            : ""
+      }
+      ${
+        progress.sameTopicEvents?.length
+          ? `<section class="detail-section"><h4 class="detail-section-title">同题事件</h4><div class="same-topic-wrap">${CS.renderSameTopicChipsHtml(progress.sameTopicEvents)}</div></section>`
+          : ""
+      }`;
+  }
+
+  function renderSpineItemDetail(item) {
+    const esc = CS.escapeHtml || ((s) => s);
+    const time = formatSpineItemTime(item);
+
+    if (item.kind === "source" || item.kind === "sameTopic") {
+      const ref = item.payload.ref;
+      const kindName = item.kind === "source" ? "事件源" : "同题事件";
+      return `
+        <div class="detail-meta">${kindName} · ${time}</div>
+        <h3>${esc(item.title)}</h3>
+        <section class="detail-section">
+          <h4 class="detail-section-title">报道信息</h4>
+          <dl class="source-ref-dialog__meta detail-dl">
+            <div><dt>渠道</dt><dd>${esc(ref.publisher || "—")}</dd></div>
+            <div><dt>标题</dt><dd>${esc(ref.label || "—")}</dd></div>
+            <div><dt>链接</dt><dd>${ref.url ? `<a href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.url)}</a>` : "—"}</dd></div>
+          </dl>
+          ${CS.renderSourceLinkHtml(ref, "detail-source-link")}
+        </section>`;
+    }
+
+    if (item.kind === "progress" || item.kind === "latestProgress") {
+      const { node, progress } = item.payload;
+      return `
+        <div class="detail-meta">${item.kindLabel} · ${time}</div>
+        <h3>${esc(progress.title)}</h3>
+        ${progress.summary ? `<div class="detail-body">${esc(progress.summary)}</div>` : ""}
+        <p class="field-hint">所属节点：${esc(node.title)}</p>
+        ${
+          progress.eventSource
+            ? `<section class="detail-section"><h4 class="detail-section-title">事件源</h4>${CS.renderSourceLinkHtml(progress.eventSource, "detail-source-link")}</section>`
+            : CS.isThirdPartyOnly(progress)
+              ? `<section class="detail-section"><span class="badge-third-party-only">仅第三方报道</span></section>`
+              : ""
+        }
+        ${
+          progress.sameTopicEvents?.length
+            ? `<section class="detail-section"><h4 class="detail-section-title">同题事件</h4><div class="same-topic-wrap">${CS.renderSameTopicChipsHtml(progress.sameTopicEvents)}</div></section>`
+            : ""
+        }
+        ${
+          item.drillable
+            ? `<p class="field-hint drill-hint">双击该条目可下钻查看来源时间轴</p>`
+            : ""
+        }`;
+    }
+
+    return `<p class="empty-state">暂无详情</p>`;
+  }
+
+  function renderSidebarDetail(node) {
     if (!els.detail) return;
     if (!node) {
       els.detail.innerHTML =
@@ -298,33 +605,9 @@ function initTimelineView(options = {}) {
       return;
     }
 
-    const thirdPartyBadge = CS.isThirdPartyOnly(node)
-      ? ' · <span class="badge-third-party-only">仅第三方报道</span>'
-      : "";
-
-    const editBlock = readOnly
-      ? ""
-      : `<div class="detail-actions">
-          <button type="button" class="btn btn-ghost" data-detail-action="edit">编辑</button>
-          <button type="button" class="btn btn-ghost" data-detail-action="delete">删除</button>
-        </div>`;
-
-    els.detail.innerHTML = `
-      <div class="detail-meta">${formatNodeDateTime(node)}${
-      node.importance === "milestone"
-        ? ' · <span class="badge-milestone">里程碑</span>'
-        : ""
-    }${thirdPartyBadge}</div>
-      <h3>${node.title}</h3>
-      <div class="detail-body">${node.description || node.summary}</div>
-
-      ${renderNodeContextTimeline(node)}
-
-      <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.35rem">
-        ${node.tags.map((t) => `<span class="chip">${t}</span>`).join("")}
-      </div>
-      ${editBlock}
-    `;
+    els.detail.innerHTML =
+      renderNodeOverview(node, { showActions: true }) +
+      renderNodeContextTimeline(node);
 
     if (!readOnly) {
       els.detail.querySelector("[data-detail-action=edit]")?.addEventListener(
@@ -338,9 +621,82 @@ function initTimelineView(options = {}) {
     }
   }
 
+  function renderDrillDetail() {
+    if (!els.detail) return;
+    const frame = currentFrame();
+
+    if (frame.type === "main") {
+      const node = state.selectedId ? getNode(state.selectedId) : null;
+      if (!node) {
+        els.detail.innerHTML =
+          '<p class="empty-state">选择时间轴上的节点查看详情</p>';
+        return;
+      }
+      els.detail.innerHTML = renderNodeOverview(node, {
+        showActions: true,
+        heading: "h3",
+      });
+      if (!readOnly) {
+        els.detail.querySelector("[data-detail-action=edit]")?.addEventListener(
+          "click",
+          () => openEditor("edit", node.id)
+        );
+        els.detail.querySelector("[data-detail-action=delete]")?.addEventListener(
+          "click",
+          () => deleteNode(node.id)
+        );
+      }
+      return;
+    }
+
+    if (frame.type === "node") {
+      const node = getNode(frame.nodeId);
+      if (!node) {
+        els.detail.innerHTML = '<p class="empty-state">节点不存在</p>';
+        return;
+      }
+      if (!state.selectedKey) {
+        els.detail.innerHTML = renderNodeOverview(node, { heading: "h3" });
+        return;
+      }
+      const item = CS.findSpineItemByKey(CS.buildNodeSpineItems(node), state.selectedKey);
+      els.detail.innerHTML = item
+        ? renderSpineItemDetail(item)
+        : '<p class="empty-state">条目不存在</p>';
+      return;
+    }
+
+    if (frame.type === "progress") {
+      const node = getNode(frame.nodeId);
+      const progress = getProgress(frame.nodeId, frame.progressId);
+      if (!node || !progress) {
+        els.detail.innerHTML = '<p class="empty-state">进展不存在</p>';
+        return;
+      }
+      if (!state.selectedKey) {
+        els.detail.innerHTML = renderProgressOverview(node, progress);
+        return;
+      }
+      const item = CS.findSpineItemByKey(
+        CS.buildProgressSpineItems(node, progress),
+        state.selectedKey
+      );
+      els.detail.innerHTML = item
+        ? renderSpineItemDetail(item)
+        : '<p class="empty-state">条目不存在</p>';
+    }
+  }
+
+  function renderDetail() {
+    if (state.viewMode === "sidebar") {
+      renderSidebarDetail(state.selectedId ? getNode(state.selectedId) : null);
+    } else {
+      renderDrillDetail();
+    }
+  }
+
   function openEditor(mode, nodeId) {
-    const node =
-      mode === "edit" ? data.nodes.find((n) => n.id === nodeId) : null;
+    const node = mode === "edit" ? getNode(nodeId) : null;
     openNodeEditor({
       mode,
       node,
@@ -364,9 +720,7 @@ function initTimelineView(options = {}) {
         refresh();
       },
       onDelete:
-        mode === "edit" && node
-          ? () => deleteNode(node.id)
-          : undefined,
+        mode === "edit" && node ? () => deleteNode(node.id) : undefined,
     });
   }
 
@@ -374,13 +728,17 @@ function initTimelineView(options = {}) {
     if (!confirm("确定删除该节点？原型中仅影响当前会话内存数据。")) return;
     data.nodes = data.nodes.filter((n) => n.id !== id);
     if (state.selectedId === id) state.selectedId = null;
+    state.navStack = [{ type: "main" }];
+    state.selectedKey = null;
     refresh();
   }
 
   function refresh() {
     syncCount();
     renderTags();
-    renderTrack();
+    renderCenter();
+    renderDetail();
+    renderNavContext();
   }
 
   function renderNodeRow(node, index, contextFlags) {
@@ -424,8 +782,45 @@ function initTimelineView(options = {}) {
       </article>`;
   }
 
-  function renderTrack() {
-    if (!els.track) return;
+  function renderSpineItemRow(item, index) {
+    const esc = CS.escapeHtml || ((s) => s);
+    const side = index % 2 === 0 ? "node-row--right" : "node-row--left";
+    const selected = state.selectedKey === item.key ? " is-selected" : "";
+    const kindClass = SPINE_KIND_CLASS[item.kind] || "";
+    const dotClass =
+      item.kind === "latestProgress"
+        ? " node-dot--milestone"
+        : item.kind === "source"
+          ? " node-dot--source"
+          : "";
+    const drillHint = item.drillable
+      ? '<span class="spine-item__drill-hint">双击下钻</span>'
+      : "";
+
+    return `
+      <article class="node-row spine-item-row ${side} ${kindClass}" data-spine-key="${item.key}" data-drillable="${item.drillable ? "1" : "0"}">
+        <div class="node-card-wrap">
+          <div class="node-card card${selected}" tabindex="0" role="button">
+            <div class="node-date">
+              <span class="spine-item__kind">${esc(item.kindLabel)}</span>
+              ${formatSpineItemTime(item)}
+            </div>
+            <h4 class="node-title">${esc(item.title)}</h4>
+            ${item.summary ? `<p class="node-summary">${esc(item.summary)}</p>` : ""}
+            ${drillHint}
+          </div>
+        </div>
+        <div class="node-spine-cell">
+          <div class="node-connector" aria-hidden="true">
+            <span class="node-connector__line"></span>
+            <span class="node-connector__chevron"></span>
+          </div>
+          <div class="node-dot${dotClass}"></div>
+        </div>
+      </article>`;
+  }
+
+  function renderMainTrack() {
     const nodes = filteredNodes();
     const phaseMap = Object.fromEntries(data.phases.map((p) => [p.id, p]));
     let html = '<div class="spine-line" aria-hidden="true"></div>';
@@ -434,9 +829,7 @@ function initTimelineView(options = {}) {
     const insertAfter = nowInsertAfterIndex(nodes);
     const nowMs = Date.now();
     const contextNodeId =
-      insertAfter >= 0 && nodes[insertAfter]
-        ? nodes[insertAfter].id
-        : null;
+      insertAfter >= 0 && nodes[insertAfter] ? nodes[insertAfter].id : null;
 
     nodes.forEach((node, index) => {
       if (node.phaseId !== lastPhase) {
@@ -467,59 +860,116 @@ function initTimelineView(options = {}) {
     if (!nodes.length) {
       html += renderNowMarkerHtml();
       html += `<p class="empty-state" style="text-align:center;padding:3rem 0">没有匹配的节点，试试调整筛选条件。</p>`;
-    } else if (insertAfter === nodes.length - 1 && parseNodeInstant(nodes[nodes.length - 1]).getTime() <= nowMs) {
-      /* marker already appended in loop */
     }
 
-    els.track.innerHTML = html;
+    return html;
+  }
 
-    els.track.querySelectorAll(".node-card").forEach((card) => {
-      const row = card.closest(".node-row");
-      const id = row?.dataset.nodeId;
-      const node = data.nodes.find((n) => n.id === id);
-      const select = () => {
-        state.selectedId = id;
-        renderTrack();
-        renderDetail(node);
-      };
-      card.addEventListener("click", select);
-      if (!readOnly && id) {
-        card.addEventListener("dblclick", (e) => {
-          e.preventDefault();
-          select();
-          openEditor("edit", id);
+  function renderDrillTrack() {
+    const items = currentSpineItems();
+    let html = '<div class="spine-line" aria-hidden="true"></div>';
+    if (!items.length) {
+      html += `<p class="empty-state" style="text-align:center;padding:3rem 0">该层暂无条目。</p>`;
+      return html;
+    }
+    items.forEach((item, index) => {
+      html += renderSpineItemRow(item, index);
+    });
+    return html;
+  }
+
+  function renderCenter() {
+    if (!els.track) return;
+    const frame = currentFrame();
+    if (state.viewMode === "sidebar" || frame.type === "main") {
+      els.track.innerHTML = renderMainTrack();
+    } else {
+      els.track.innerHTML = renderDrillTrack();
+    }
+  }
+
+  function handleSpineClick(e) {
+    if (e.target.closest("[data-action=open-source-ref]")) return;
+
+    const spineRow = e.target.closest("[data-spine-key]");
+    if (spineRow && state.viewMode === "drill" && !isMainDrillView()) {
+      state.selectedKey = spineRow.dataset.spineKey;
+      syncTrackSelection();
+      renderDetail();
+      return;
+    }
+
+    const nodeRow = e.target.closest(".node-row[data-node-id]");
+    if (!nodeRow) return;
+    const id = nodeRow.dataset.nodeId;
+    if (!getNode(id)) return;
+    state.selectedId = id;
+    state.selectedKey = null;
+    syncTrackSelection();
+    renderDetail();
+  }
+
+  function handleSpineDblClick(e) {
+    if (e.target.closest("[data-action=open-source-ref]")) return;
+
+    const spineRow = e.target.closest("[data-spine-key]");
+    if (spineRow && state.viewMode === "drill" && !isMainDrillView()) {
+      e.preventDefault();
+      const key = spineRow.dataset.spineKey;
+      const item = CS.findSpineItemByKey(currentSpineItems(), key);
+      if (item?.drillable && item.payload?.progress) {
+        pushNav({
+          type: "progress",
+          nodeId: item.payload.node.id,
+          progressId: item.payload.progress.id,
         });
       }
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          select();
-        }
-      });
-    });
-
-    if (state.selectedId) {
-      const still = nodes.find((n) => n.id === state.selectedId);
-      renderDetail(still || data.nodes.find((n) => n.id === state.selectedId) || null);
+      return;
     }
+
+    const nodeRow = e.target.closest(".node-row[data-node-id]");
+    if (!nodeRow) return;
+    const id = nodeRow.dataset.nodeId;
+    if (state.viewMode === "drill" && isMainDrillView()) {
+      e.preventDefault();
+      state.selectedId = id;
+      pushNav({ type: "node", nodeId: id });
+      return;
+    }
+    if (!readOnly && state.viewMode === "sidebar") {
+      e.preventDefault();
+      state.selectedId = id;
+      syncTrackSelection();
+      renderDetail();
+      openEditor("edit", id);
+    }
+  }
+
+  function handleSpineKeydown(e) {
+    const card = e.target.closest(".node-card");
+    if (!card || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    card.click();
   }
 
   if (els.search) {
     els.search.addEventListener("input", (e) => {
+      if (isDrilled()) return;
       state.keyword = e.target.value;
-      renderTrack();
+      renderCenter();
     });
   }
 
   if (els.sortToggle) {
     els.sortToggle.addEventListener("click", () => {
+      if (state.viewMode === "drill" && state.navStack.length > 1) return;
       state.sortAsc = !state.sortAsc;
       els.sortToggle.textContent = state.sortAsc ? "时间正序" : "时间倒序";
       els.sortToggle.setAttribute(
         "aria-pressed",
         state.sortAsc ? "true" : "false"
       );
-      renderTrack();
+      renderCenter();
     });
   }
 
@@ -542,21 +992,37 @@ function initTimelineView(options = {}) {
     });
   }
 
+  els.viewModeButtons?.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setViewMode(btn.dataset.viewMode === "drill" ? "drill" : "sidebar");
+    });
+  });
+
+  els.navBack?.addEventListener("click", popNav);
+
   document.querySelectorAll("[data-panel-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.panelToggle;
-      const panel =
-        target === "sidebar" ? els.sidebar : els.detailPanel;
+      const panel = target === "sidebar" ? els.sidebar : els.detailPanel;
       panel?.classList.toggle("is-open");
     });
   });
+
+  if (els.track) {
+    els.track.addEventListener("click", handleSpineClick);
+    els.track.addEventListener("dblclick", handleSpineDblClick);
+    els.track.addEventListener("keydown", handleSpineKeydown);
+  }
 
   CS.bindSourceRefClick?.(document.body);
 
   renderPhaseFilter();
   syncCount();
   renderTags();
-  renderTrack();
+  syncViewModeUi();
+  renderCenter();
+  renderDetail();
+  renderNavContext();
 
   if (scrollToNowOnInit) {
     requestAnimationFrame(() => scrollToNowMarker("instant"));

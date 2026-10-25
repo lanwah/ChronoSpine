@@ -10,3 +10,4 @@
 - 2026-10-24 — 确认深色 UI 与 SPA+API+PostgreSQL 路线，新增 [plans/mvp-phases.md](plans/mvp-phases.md)
 - 2026-10-24 — 设计原型增强：此刻脊柱标记、卡片连线、分钟时间、事件源/同题/进展子时间轴
 - 2026-10-24 — 对齐三层时间轴语义：同题事件改为第三方报道（`sameTopicEvents`）、进展嵌套迷你轴、仅第三方标识与节点小时间轴 UI（见 [design/model/schema.md](../design/model/schema.md)）
+- 2026-10-25 — 设计原型新增侧栏子轴/主轴下钻双模式：`SourceRef.occurredAt`、SpineItem 混排、返回与面包屑导航（见 [design/model/schema.md](../design/model/schema.md)）

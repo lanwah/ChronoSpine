@@ -37,6 +37,9 @@
         <h2 id="timeline-title">…</h2>
         <p class="meta" id="timeline-summary">…</p>
 
+        <p class="filter-drill-hint" id="filter-drill-hint" hidden>
+          下钻浏览中，返回主时间轴后可筛选
+        </p>
         <div class="filter-stack">
           <div class="field">
             <label for="filter-keyword">搜索节点</label>
@@ -72,6 +75,24 @@
             </button>
           </div>
           <div class="toolbar-group">
+            <div class="view-mode-toggle" role="group" aria-label="浏览模式">
+              <button
+                type="button"
+                class="view-mode-toggle__btn"
+                data-view-mode="sidebar"
+                aria-pressed="true"
+              >
+                侧栏子轴
+              </button>
+              <button
+                type="button"
+                class="view-mode-toggle__btn"
+                data-view-mode="drill"
+                aria-pressed="false"
+              >
+                主轴下钻
+              </button>
+            </div>
             <button
               type="button"
               class="btn btn-ghost btn-icon-only"
@@ -92,6 +113,10 @@
             </button>
           </div>
         </div>
+        <nav class="spine-nav-context" id="spine-nav-context" hidden aria-label="下钻导航">
+          <button type="button" class="btn btn-ghost" id="btn-spine-back">返回</button>
+          <ol class="spine-breadcrumb" id="spine-breadcrumb"></ol>
+        </nav>
         <div class="spine-track" id="spine-track"></div>
       </section>
 
@@ -205,6 +230,7 @@
     <script src="js/datetime-utils.js"></script>
     <script src="js/export-json.js"></script>
     <script src="js/node-editor.js"></script>
+    <script src="js/spine-items.js"></script>
     <script src="js/timeline-view.js"></script>
     <script>
       ChronoSpine.initTimelineView({ readOnly: false });

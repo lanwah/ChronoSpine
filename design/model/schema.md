@@ -101,6 +101,7 @@ erDiagram
 | `label` | 报道标题或简称 |
 | `publisher` | 渠道/发布方（如 IT之家、OpenRouter、某公众号） |
 | `url` | 可选链接 |
+| `occurredAt` | 可选，该来源/报道的发生或发布时间（精确到分钟）；主轴下钻模式下用于混排排序；缺省时 UI 回退父级锚点并标注「约」 |
 
 **语义区分**：
 
@@ -132,8 +133,17 @@ erDiagram
 ## 视图层概念（非持久化）
 
 - **TimelineViewState**：`sortOrder`（asc/desc）、`keyword`、`tagFilter[]`、`phaseFilter[]`、`dateRange`
+- **viewMode**：`sidebar` | `drill` — 浏览模式（UI 首选项，可存 localStorage）
+  - **侧栏子轴**（`sidebar`）：中间始终为大时间轴，右侧展示节点小时间轴（默认）
+  - **主轴下钻**（`drill`）：中间随层级切换脊柱视图，右侧展示选中项展开详情
+- **navStack**（仅 `drill`）：`main` → `node` → `progress` 导航栈，支持返回与面包屑跳层
+- **selectedKey**（仅 `drill`）：当前层 SpineItem 选中键；下钻后默认展示该层上下文概览
 - **NodeDetail**：选中节点 + 节点小时间轴视图 + 审计字段
 - **thirdPartyOnly**：`!eventSource && sameTopicEvents.length > 0`（节点或进展级均可）
+
+### 主轴下钻：SpineItem 混排
+
+节点层（L2）与进展层（L3）的中间脊柱条目归一化为 **SpineItem**，按 `occurredAt` **全局时间正序**混排（同刻时 kind 优先：事件源 → 同题 → 事件进展 → 最新进展）。同题事件每条报道各一张卡片。
 
 ## 示例数据
 

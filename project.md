@@ -8,7 +8,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 原始需求已写入 [docs/origin.md](docs/origin.md)。
 - 已启用序号提交规范（`.cursor/rules/sequential-commit-msg.mdc`）与项目看板规则（`.cursor/rules/project-board.mdc`）。
 - 已建立 `plans/`、`design/` 目录；尚无应用代码与依赖清单。
-- `design/` 静态原型可交互（节点 CRUD、分钟级时间、此刻定位、节点小时间轴：事件源/同题第三方报道/进展迷你轴/最新进展、仅第三方标识）；入口 [design/index.html](design/index.html)。
+- `design/` 静态原型可交互（节点 CRUD、分钟级时间、此刻定位、节点小时间轴、**侧栏子轴/主轴下钻**双浏览模式）；入口 [design/index.html](design/index.html)。
 - 领域模型已对齐三层时间轴语义，见 [design/model/schema.md](design/model/schema.md)（`sameTopicEvents` + 嵌套 `ProgressItem`）。
 - [plans/mvp-phases.md](plans/mvp-phases.md) 已起草 SPA+API+PG 分阶段计划。
 

@@ -6,12 +6,25 @@ window.ChronoSpine = window.ChronoSpine || {};
     const label = (ref.label || "").trim();
     const url = (ref.url || "").trim() || null;
     const publisher = (ref.publisher || "").trim() || null;
+    const occurredAt = (ref.occurredAt || "").trim() || null;
     if (!label && !url && !publisher) return null;
     return {
       label: label || publisher || url || "来源",
       url,
       publisher,
+      occurredAt,
     };
+  }
+
+  function resolveSourceAt(ref, fallbackAt) {
+    const r = normalizeSourceRef(ref);
+    if (r?.occurredAt) return r.occurredAt;
+    return fallbackAt || null;
+  }
+
+  function isApproximateSourceTime(ref) {
+    const r = normalizeSourceRef(ref);
+    return Boolean(r && !r.occurredAt);
   }
 
   function normalizeSameTopicEvents(items) {
@@ -191,6 +204,8 @@ window.ChronoSpine = window.ChronoSpine || {};
   }
 
   CS.normalizeSourceRef = normalizeSourceRef;
+  CS.resolveSourceAt = resolveSourceAt;
+  CS.isApproximateSourceTime = isApproximateSourceTime;
   CS.normalizeSameTopicEvents = normalizeSameTopicEvents;
   CS.normalizeProgressItem = normalizeProgressItem;
   CS.normalizeProgressList = normalizeProgressList;
