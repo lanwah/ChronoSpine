@@ -11,6 +11,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - `design/` 静态原型可交互（节点 CRUD、分钟级时间、此刻定位、节点小时间轴、**侧栏子轴/主轴下钻**双浏览模式）；入口 [design/index.html](design/index.html)。
 - 领域模型已对齐三层时间轴语义，见 [design/model/schema.md](design/model/schema.md)（`sameTopicEvents` + 嵌套 `ProgressItem`）。
 - [plans/mvp-phases.md](plans/mvp-phases.md) 已起草 SPA+API+PG 分阶段计划。
+- Forge Flow：本轮范围已确认 = **阶段 0 monorepo 骨架**（Q-001=A）；F1 已登记 RAW-001–011，待确认进入 F2。
 
 ## 关键决策
 - 竖向时间轴为核心差异点；MVP 不做以横向时间轴为主视图（见 `docs/origin.md` §6）。
@@ -30,4 +31,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - MVP 清单同时覆盖账号、分享与导出，范围偏大；需分阶段验收，避免首版无法闭环。
 
 ## 下一步
-按 [plans/mvp-phases.md](plans/mvp-phases.md) 阶段 0 搭建 monorepo 骨架（web + api + Postgres），并将 design tokens 迁入前端主题。
+确认 Forge F1 采集完成并进入 F2 分析（[forge/status.md](forge/status.md)）；或补充/修正 [forge/requirements.md](forge/requirements.md) 中的 RAW。

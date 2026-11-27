@@ -11,3 +11,5 @@
 - 2026-10-24 — 设计原型增强：此刻脊柱标记、卡片连线、分钟时间、事件源/同题/进展子时间轴
 - 2026-10-24 — 对齐三层时间轴语义：同题事件改为第三方报道（`sameTopicEvents`）、进展嵌套迷你轴、仅第三方标识与节点小时间轴 UI（见 [design/model/schema.md](../design/model/schema.md)）
 - 2026-10-25 — 设计原型新增侧栏子轴/主轴下钻双模式：`SourceRef.occurredAt`、SpineItem 混排、返回与面包屑导航（见 [design/model/schema.md](../design/model/schema.md)）
+- 2026-11-27 — 启用 Forge Flow 1.0.2，落盘 `forge/` 骨架（status / requirements / analysis / plan / demo）
+- 2026-11-27 — Forge Q-001 确认阶段 0 切片；F1 登记 RAW-001–011（见 [forge/requirements.md](../forge/requirements.md)）

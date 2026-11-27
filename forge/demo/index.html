@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forge Demo</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --fg: #1a1a1a;
+      --muted: #5c6570;
+      --line: #d8dde3;
+      --accent: #2563eb;
+      --card: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    main { max-width: 720px; margin: 1.25rem auto; padding: 0 1rem 2rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 1rem; }
+    .steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .steps button {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .steps button[aria-current="step"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input, textarea, select {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+      font: inherit;
+    }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .actions button {
+      border: 0;
+      border-radius: 6px;
+      padding: 0.5rem 0.9rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    .actions button.secondary { background: #e8ecf1; color: var(--fg); }
+    .note { font-size: 0.8rem; color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Forge Demo</h1>
+    <p>轻量可交互原型 · 验证主流程与信息结构（非生产代码）</p>
+  </header>
+  <main>
+    <nav class="steps" aria-label="流程步骤">
+      <button type="button" data-step="1" aria-current="step">1. 入口</button>
+      <button type="button" data-step="2">2. 填写</button>
+      <button type="button" data-step="3">3. 确认</button>
+    </nav>
+
+    <section class="panel" id="step-1">
+      <h2>入口</h2>
+      <p class="note">对应 RAW / 主流程步骤：在此注释关联需求编号。</p>
+      <label for="role">角色</label>
+      <select id="role">
+        <option>用户</option>
+        <option>管理员</option>
+      </select>
+      <div class="actions">
+        <button type="button" data-next="2">开始</button>
+      </div>
+    </section>
+
+    <section class="panel" id="step-2" hidden>
+      <h2>填写</h2>
+      <label for="title">标题</label>
+      <input id="title" placeholder="示例输入" />
+      <label for="desc">说明</label>
+      <textarea id="desc" rows="3" placeholder="简要说明"></textarea>
+      <div class="actions">
+        <button type="button" class="secondary" data-next="1">上一步</button>
+        <button type="button" data-next="3">下一步</button>
+      </div>
+    </section>
+
+    <section class="panel" id="step-3" hidden>
+      <h2>确认</h2>
+      <p id="summary" class="note">摘要将显示在这里。</p>
+      <div class="actions">
+        <button type="button" class="secondary" data-next="2">上一步</button>
+        <button type="button" id="done">完成（原型）</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    const panels = [...document.querySelectorAll(".panel")];
+    const stepBtns = [...document.querySelectorAll(".steps button")];
+
+    function showStep(n) {
+      panels.forEach((p) => { p.hidden = p.id !== "step-" + n; });
+      stepBtns.forEach((b) => {
+        b.setAttribute("aria-current", b.dataset.step === String(n) ? "step" : "false");
+      });
+      if (n === 3) {
+        const role = document.getElementById("role").value;
+        const title = document.getElementById("title").value || "（未填）";
+        const desc = document.getElementById("desc").value || "（未填）";
+        document.getElementById("summary").textContent =
+          "角色：" + role + " · 标题：" + title + " · 说明：" + desc;
+      }
+    }
+
+    document.querySelectorAll("[data-next]").forEach((btn) => {
+      btn.addEventListener("click", () => showStep(Number(btn.dataset.next)));
+    });
+    stepBtns.forEach((btn) => {
+      btn.addEventListener("click", () => showStep(Number(btn.dataset.step)));
+    });
+    document.getElementById("done").addEventListener("click", () => {
+      alert("原型流程结束。请回到 forge 流程确认 Demo 并进入计划。");
+    });
+  </script>
+</body>
+</html>
