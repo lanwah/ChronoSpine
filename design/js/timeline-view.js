@@ -50,12 +50,29 @@ function nextSameDayOrder(nodes, occurredAt) {
   return Math.max(...same.map((n) => n.sameDayOrder)) + 1;
 }
 
-function nowInsertAfterIndex(nodes) {
+/** 返回「此刻」应插在哪一节点之后的下标；-1 表示插在列表最前。须与当前排序方向一致。 */
+function nowInsertAfterIndex(nodes, sortAsc) {
   const now = Date.now();
+  if (!nodes.length) return -1;
+
+  if (sortAsc) {
+    // 正序：过去 → 此刻 → 未来
+    for (let i = 0; i < nodes.length; i++) {
+      if (parseNodeInstant(nodes[i]).getTime() > now) return i - 1;
+    }
+    return nodes.length - 1;
+  }
+
+  // 倒序：未来 → 此刻 → 过去
   for (let i = 0; i < nodes.length; i++) {
-    if (parseNodeInstant(nodes[i]).getTime() > now) return i - 1;
+    if (parseNodeInstant(nodes[i]).getTime() <= now) return i - 1;
   }
   return nodes.length - 1;
+}
+
+function renderPhaseHeaderHtml(phase) {
+  if (!phase) return "";
+  return `<div class="phase-header ${phaseClass[phase.colorToken] || ""}"><span>${phase.name}</span></div>`;
 }
 
 function loadViewMode() {
@@ -824,20 +841,21 @@ function initTimelineView(options = {}) {
     const nodes = filteredNodes();
     const phaseMap = Object.fromEntries(data.phases.map((p) => [p.id, p]));
     let html = '<div class="spine-line" aria-hidden="true"></div>';
-    let lastPhase = null;
 
-    const insertAfter = nowInsertAfterIndex(nodes);
+    const insertAfter = nowInsertAfterIndex(nodes, state.sortAsc);
     const nowMs = Date.now();
     const contextNodeId =
       insertAfter >= 0 && nodes[insertAfter] ? nodes[insertAfter].id : null;
 
+    // 正序：阶段头在段首；倒序：阶段头在段尾（整段镜像，顶/底对调）
     nodes.forEach((node, index) => {
-      if (node.phaseId !== lastPhase) {
-        lastPhase = node.phaseId;
-        const ph = phaseMap[node.phaseId];
-        if (ph) {
-          html += `<div class="phase-header ${phaseClass[ph.colorToken] || ""}"><span>${ph.name}</span></div>`;
-        }
+      const phaseStarts =
+        index === 0 || node.phaseId !== nodes[index - 1].phaseId;
+      const phaseEnds =
+        index === nodes.length - 1 || node.phaseId !== nodes[index + 1].phaseId;
+
+      if (state.sortAsc && phaseStarts) {
+        html += renderPhaseHeaderHtml(phaseMap[node.phaseId]);
       }
 
       const flags = [];
@@ -854,6 +872,10 @@ function initTimelineView(options = {}) {
 
       if (index === insertAfter && insertAfter >= 0) {
         html += renderNowMarkerHtml();
+      }
+
+      if (!state.sortAsc && phaseEnds) {
+        html += renderPhaseHeaderHtml(phaseMap[node.phaseId]);
       }
     });
 

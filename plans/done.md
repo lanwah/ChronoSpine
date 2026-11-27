@@ -13,3 +13,6 @@
 - 2026-10-25 — 设计原型新增侧栏子轴/主轴下钻双模式：`SourceRef.occurredAt`、SpineItem 混排、返回与面包屑导航（见 [design/model/schema.md](../design/model/schema.md)）
 - 2026-11-27 — 启用 Forge Flow 1.0.2，落盘 `forge/` 骨架（status / requirements / analysis / plan / demo）
 - 2026-11-27 — Forge Q-001 确认阶段 0 切片；F1 登记 RAW-001–011（见 [forge/requirements.md](../forge/requirements.md)）
+- 2026-11-27 — 修复设计原型「此刻」标记在时间倒序时仍贴底的问题（`nowInsertAfterIndex` 按 `sortAsc` 插入）
+- 2026-11-27 — 阶段头改为正序段首、倒序段尾镜像，切换排序时「创立与定位」顶/底对调
+- 2026-11-27 — 登记 RAW-012：主轴下钻主/子轴样式与数据结构同构（递归节点集合）；写入 `forge/requirements.md` 与 `design/model/schema.md`
