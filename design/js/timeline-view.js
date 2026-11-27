@@ -14,13 +14,6 @@ const phaseClass = {
   violet: "phase-header--violet",
 };
 
-const SPINE_KIND_CLASS = {
-  source: "spine-item--source",
-  sameTopic: "spine-item--same-topic",
-  progress: "spine-item--progress",
-  latestProgress: "spine-item--latest",
-};
-
 function compareNodes(a, b, sortAsc) {
   const ta = parseNodeInstant(a).getTime();
   const tb = parseNodeInstant(b).getTime();
@@ -758,35 +751,58 @@ function initTimelineView(options = {}) {
     renderNavContext();
   }
 
-  function renderNodeRow(node, index, contextFlags) {
+  /**
+   * 主轴下钻各层共用的节点行（与大轴 EventNode 卡片同构）。
+   * 侧栏子轴模式的右侧「节点小时间轴」不走此路径。
+   */
+  function renderAxisNodeRow(view, index) {
+    const esc = CS.escapeHtml || ((s) => s);
     const side = index % 2 === 0 ? "node-row--right" : "node-row--left";
-    const selected = state.selectedId === node.id ? " is-selected" : "";
-    const dotClass =
-      node.importance === "milestone" ? " node-dot--milestone" : "";
-    const contextClass = contextFlags.join(" ");
-    const latestProgress = CS.latestProgress
-      ? CS.latestProgress(node.progress)
-      : null;
-    const cardThirdParty =
-      CS.isThirdPartyOnly(node) && !node.eventSource
-        ? '<span class="badge-third-party-only badge-third-party-only--compact">仅第三方</span>'
-        : "";
+    const selected = view.selected ? " is-selected" : "";
+    const drillable = Boolean(view.drillable);
+    const drillClass = drillable ? " node-card--drillable" : "";
+    const rowDrillClass = drillable ? " node-row--drillable" : "";
+    const dotClass = [
+      view.importance === "milestone" ? "node-dot--milestone" : "",
+      drillable ? "node-dot--drillable" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const contextClass = (view.contextFlags || []).filter(Boolean).join(" ");
+    const cardThirdParty = view.thirdPartyOnly
+      ? '<span class="badge-third-party-only badge-third-party-only--compact">仅第三方</span>'
+      : "";
+    const cardDrillBadge = drillable
+      ? `<span class="badge-drillable" title="双击进入子事件轴"><span class="badge-drillable__glyph" aria-hidden="true"></span>可下钻</span>`
+      : "";
+    const summaryHtml = view.summary
+      ? `<p class="node-summary">${esc(view.summary)}</p>`
+      : "";
+    const latestHtml = view.latestProgressTitle
+      ? `<p class="node-progress-hint"><span class="node-progress-hint__label">最新进展</span>${esc(view.latestProgressTitle)}</p>`
+      : "";
+    const tags = view.tags || [];
+    const tagsHtml = tags.length
+      ? `<div class="node-tags">${tags
+          .map((t) => `<span class="chip chip--muted">${esc(t)}</span>`)
+          .join("")}</div>`
+      : "";
+    const drillHintHtml = drillable
+      ? `<p class="node-drill-hint"><span class="node-drill-hint__glyph" aria-hidden="true"></span>双击进入子事件</p>`
+      : "";
+    const extraAttrs = view.extraAttrs ? ` ${view.extraAttrs}` : "";
+    const cardTitle = drillable ? ' title="双击进入子事件轴"' : "";
 
     return `
-      <article class="node-row ${side} ${contextClass}" data-node-id="${node.id}">
+      <article class="node-row ${side} ${contextClass}${rowDrillClass}" ${view.rowAttr}="${esc(view.rowKey)}"${extraAttrs}>
         <div class="node-card-wrap">
-          <div class="node-card card${selected}" tabindex="0" role="button">
-            <div class="node-date">${formatNodeDateTime(node)} ${cardThirdParty}</div>
-            <h4 class="node-title">${node.title}</h4>
-            <p class="node-summary">${node.summary}</p>
-            ${
-              latestProgress
-                ? `<p class="node-progress-hint"><span class="node-progress-hint__label">最新进展</span>${latestProgress.title}</p>`
-                : ""
-            }
-            <div class="node-tags">
-              ${node.tags.map((t) => `<span class="chip chip--muted">${t}</span>`).join("")}
-            </div>
+          <div class="node-card card${selected}${drillClass}" tabindex="0" role="button"${cardTitle}>
+            <div class="node-date">${view.dateHtml} ${cardThirdParty}${cardDrillBadge}</div>
+            <h4 class="node-title">${esc(view.title)}</h4>
+            ${summaryHtml}
+            ${latestHtml}
+            ${tagsHtml}
+            ${drillHintHtml}
           </div>
         </div>
         <div class="node-spine-cell">
@@ -794,47 +810,56 @@ function initTimelineView(options = {}) {
             <span class="node-connector__line"></span>
             <span class="node-connector__chevron"></span>
           </div>
-          <div class="node-dot${dotClass}"></div>
+          <div class="node-dot${dotClass ? ` ${dotClass}` : ""}"></div>
         </div>
       </article>`;
   }
 
-  function renderSpineItemRow(item, index) {
-    const esc = CS.escapeHtml || ((s) => s);
-    const side = index % 2 === 0 ? "node-row--right" : "node-row--left";
-    const selected = state.selectedKey === item.key ? " is-selected" : "";
-    const kindClass = SPINE_KIND_CLASS[item.kind] || "";
-    const dotClass =
-      item.kind === "latestProgress"
-        ? " node-dot--milestone"
-        : item.kind === "source"
-          ? " node-dot--source"
-          : "";
-    const drillHint = item.drillable
-      ? '<span class="spine-item__drill-hint">双击下钻</span>'
-      : "";
+  function renderNodeRow(node, index, contextFlags) {
+    const latestProgress = CS.latestProgress
+      ? CS.latestProgress(node.progress)
+      : null;
+    return renderAxisNodeRow(
+      {
+        rowAttr: "data-node-id",
+        rowKey: node.id,
+        dateHtml: formatNodeDateTime(node),
+        title: node.title,
+        summary: node.summary,
+        tags: node.tags || [],
+        importance: node.importance,
+        thirdPartyOnly: CS.isThirdPartyOnly(node) && !node.eventSource,
+        latestProgressTitle: latestProgress ? latestProgress.title : null,
+        selected: state.selectedId === node.id,
+        // 仅主轴下钻且确有子条目时显示可下钻标识
+        drillable:
+          state.viewMode === "drill" && CS.hasDrillAxisChildren(node),
+        contextFlags,
+      },
+      index
+    );
+  }
 
-    return `
-      <article class="node-row spine-item-row ${side} ${kindClass}" data-spine-key="${item.key}" data-drillable="${item.drillable ? "1" : "0"}">
-        <div class="node-card-wrap">
-          <div class="node-card card${selected}" tabindex="0" role="button">
-            <div class="node-date">
-              <span class="spine-item__kind">${esc(item.kindLabel)}</span>
-              ${formatSpineItemTime(item)}
-            </div>
-            <h4 class="node-title">${esc(item.title)}</h4>
-            ${item.summary ? `<p class="node-summary">${esc(item.summary)}</p>` : ""}
-            ${drillHint}
-          </div>
-        </div>
-        <div class="node-spine-cell">
-          <div class="node-connector" aria-hidden="true">
-            <span class="node-connector__line"></span>
-            <span class="node-connector__chevron"></span>
-          </div>
-          <div class="node-dot${dotClass}"></div>
-        </div>
-      </article>`;
+  /** 下钻层：同构节点集合 → 与主轴相同的节点行样式 */
+  function renderSpineItemRow(item, index) {
+    return renderAxisNodeRow(
+      {
+        rowAttr: "data-spine-key",
+        rowKey: item.key,
+        extraAttrs: `data-drillable="${item.drillable ? "1" : "0"}"`,
+        dateHtml: formatSpineItemTime(item),
+        title: item.title,
+        summary: item.summary,
+        tags: item.tags || (item.kindLabel ? [item.kindLabel] : []),
+        importance: item.importance || "normal",
+        thirdPartyOnly: Boolean(item.thirdPartyOnly),
+        latestProgressTitle: item.latestProgressTitle || null,
+        selected: state.selectedKey === item.key,
+        drillable: Boolean(item.drillable),
+        contextFlags: [],
+      },
+      index
+    );
   }
 
   function renderMainTrack() {
@@ -952,9 +977,11 @@ function initTimelineView(options = {}) {
     const nodeRow = e.target.closest(".node-row[data-node-id]");
     if (!nodeRow) return;
     const id = nodeRow.dataset.nodeId;
-    if (state.viewMode === "drill" && isMainDrillView()) {
+    const node = getNode(id);
+    if (state.viewMode === "drill" && isMainDrillView() && node) {
       e.preventDefault();
       state.selectedId = id;
+      if (!CS.hasDrillAxisChildren(node)) return;
       pushNav({ type: "node", nodeId: id });
       return;
     }

@@ -227,16 +227,179 @@
   box-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
 }
 
+/* 可下钻：外环暗示「还有一层」 */
+.node-dot--drillable::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid rgba(45, 212, 191, 0.4);
+  pointer-events: none;
+  animation: drill-ring-pulse 2.6s var(--ease-out) infinite;
+}
+
+.node-dot--milestone.node-dot--drillable::after {
+  inset: -6px;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+@keyframes drill-ring-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
 .node-card {
   width: min(100%, 300px);
   padding: 1rem 1.1rem;
   cursor: pointer;
   text-align: left;
+  transition:
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    background 0.2s var(--ease-out);
 }
 
 .node-card.is-selected {
   border-color: var(--spine-glow);
   box-shadow: var(--shadow-glow);
+}
+
+/* 主轴下钻：可双击进入子事件的节点 */
+.node-card--drillable {
+  border-color: rgba(45, 212, 191, 0.28);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(45, 212, 191, 0.08) 0%,
+      transparent 46%
+    ),
+    var(--bg-elevated, transparent);
+}
+
+.node-card--drillable:hover {
+  border-color: rgba(45, 212, 191, 0.55);
+  box-shadow: 0 0 24px rgba(45, 212, 191, 0.12);
+}
+
+.node-card--drillable.is-selected {
+  border-color: var(--spine-glow);
+  box-shadow: var(--shadow-glow);
+}
+
+.badge-drillable {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--spine-glow);
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  border-radius: var(--radius-pill);
+  padding: 0.08rem 0.42rem 0.08rem 0.3rem;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.badge-drillable__glyph {
+  position: relative;
+  width: 0.55rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+}
+
+.badge-drillable__glyph::before,
+.badge-drillable__glyph::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: 0.22rem solid transparent;
+  border-right: 0.22rem solid transparent;
+  border-top: 0.28rem solid var(--spine-glow);
+  transform: translateX(-50%);
+}
+
+.badge-drillable__glyph::before {
+  top: 0;
+  opacity: 0.45;
+}
+
+.badge-drillable__glyph::after {
+  top: 0.22rem;
+}
+
+.node-drill-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.node-row--left .node-drill-hint {
+  justify-content: flex-end;
+}
+
+.node-drill-hint__glyph {
+  position: relative;
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  color: var(--spine-glow);
+}
+
+.node-drill-hint__glyph::before,
+.node-drill-hint__glyph::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: 0.26rem solid transparent;
+  border-right: 0.26rem solid transparent;
+  border-top: 0.32rem solid currentColor;
+  transform: translateX(-50%);
+}
+
+.node-drill-hint__glyph::before {
+  top: 0;
+  opacity: 0.4;
+}
+
+.node-drill-hint__glyph::after {
+  top: 0.26rem;
+  animation: drill-chevron-nudge 2.2s var(--ease-out) infinite;
+}
+
+@keyframes drill-chevron-nudge {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(-50%) translateY(2px);
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-dot--drillable::after,
+  .node-drill-hint__glyph::after {
+    animation: none;
+  }
 }
 
 .node-date {

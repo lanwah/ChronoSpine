@@ -23,37 +23,82 @@ window.ChronoSpine = window.ChronoSpine || {};
     return ref.publisher || ref.label || "来源";
   }
 
+  /** 上下文是否含可下钻子条目（事件源 / 同题 / 进展） */
+  function hasDrillAxisChildren(context) {
+    if (!context || typeof context !== "object") return false;
+    const src = CS.normalizeSourceRef
+      ? CS.normalizeSourceRef(context.eventSource)
+      : context.eventSource;
+    if (src) return true;
+    const topics = CS.normalizeSameTopicEvents
+      ? CS.normalizeSameTopicEvents(context.sameTopicEvents)
+      : context.sameTopicEvents || [];
+    if (Array.isArray(topics) && topics.length) return true;
+    if (Array.isArray(context.progress) && context.progress.length) return true;
+    return false;
+  }
+
+  /**
+   * 主轴下钻层的同构节点视图：字段对齐 EventNode 卡片所需形状，
+   * 另附 kind/payload 供详情与下钻导航（侧栏子轴模式不使用本结构）。
+   */
+  function makeDrillAxisNode(fields) {
+    return {
+      key: fields.key,
+      occurredAt: fields.occurredAt || null,
+      approximate: Boolean(fields.approximate),
+      title: fields.title || "",
+      summary: fields.summary || "",
+      tags: Array.isArray(fields.tags) ? fields.tags : [],
+      importance: fields.importance || "normal",
+      thirdPartyOnly: Boolean(fields.thirdPartyOnly),
+      latestProgressTitle: fields.latestProgressTitle || null,
+      drillable: Boolean(fields.drillable),
+      kind: fields.kind,
+      kindLabel: fields.kindLabel || "",
+      payload: fields.payload || null,
+    };
+  }
+
   function pushSourceItem(items, keyPrefix, ref, fallbackAt, scope) {
     const normalized = CS.normalizeSourceRef(ref);
     if (!normalized) return;
-    items.push({
-      key: keyPrefix,
-      kind: "source",
-      occurredAt: CS.resolveSourceAt(normalized, fallbackAt),
-      approximate: CS.isApproximateSourceTime(ref),
-      kindLabel: "事件源",
-      title: formatPublisherLabel(normalized),
-      summary: normalized.url ? "官方来源" : "官方来源（无链接）",
-      drillable: false,
-      payload: { scope, ref: normalized, ...scope },
-    });
+    items.push(
+      makeDrillAxisNode({
+        key: keyPrefix,
+        kind: "source",
+        kindLabel: "事件源",
+        occurredAt: CS.resolveSourceAt(normalized, fallbackAt),
+        approximate: CS.isApproximateSourceTime(ref),
+        title: formatPublisherLabel(normalized),
+        summary: normalized.url ? "官方来源" : "官方来源（无链接）",
+        tags: ["事件源"],
+        importance: "normal",
+        drillable: false,
+        payload: { scope, ref: normalized, ...scope },
+      })
+    );
   }
 
   function pushSameTopicItems(items, keyPrefix, list, fallbackAt, scope) {
     (list || []).forEach((raw, i) => {
       const ref = CS.normalizeSourceRef(raw);
       if (!ref) return;
-      items.push({
-        key: `${keyPrefix}:${i}`,
-        kind: "sameTopic",
-        occurredAt: CS.resolveSourceAt(ref, fallbackAt),
-        approximate: CS.isApproximateSourceTime(raw),
-        kindLabel: "同题事件",
-        title: formatPublisherLabel(ref),
-        summary: ref.publisher || "第三方报道",
-        drillable: false,
-        payload: { scope, ref, ...scope },
-      });
+      items.push(
+        makeDrillAxisNode({
+          key: `${keyPrefix}:${i}`,
+          kind: "sameTopic",
+          kindLabel: "同题事件",
+          occurredAt: CS.resolveSourceAt(ref, fallbackAt),
+          approximate: CS.isApproximateSourceTime(raw),
+          title: formatPublisherLabel(ref),
+          summary: ref.publisher || "第三方报道",
+          tags: ["同题事件"],
+          importance: "normal",
+          drillable: false,
+          payload: { scope, ref, ...scope },
+        })
+      );
     });
   }
 
@@ -74,17 +119,22 @@ window.ChronoSpine = window.ChronoSpine || {};
 
     CS.sortProgressByTime(node.progress || []).forEach((progress) => {
       const isLatest = latest && progress.id === latest.id;
-      items.push({
-        key: `progress:${node.id}:${progress.id}`,
-        kind: isLatest ? "latestProgress" : "progress",
-        occurredAt: progress.occurredAt,
-        approximate: false,
-        kindLabel: isLatest ? "最新进展" : "事件进展",
-        title: progress.title,
-        summary: progress.summary || "",
-        drillable: true,
-        payload: { node, progress },
-      });
+      items.push(
+        makeDrillAxisNode({
+          key: `progress:${node.id}:${progress.id}`,
+          kind: isLatest ? "latestProgress" : "progress",
+          kindLabel: isLatest ? "最新进展" : "事件进展",
+          occurredAt: progress.occurredAt,
+          approximate: false,
+          title: progress.title,
+          summary: progress.summary || "",
+          tags: [isLatest ? "最新进展" : "事件进展"],
+          importance: isLatest ? "milestone" : "normal",
+          thirdPartyOnly: CS.isThirdPartyOnly(progress) && !progress.eventSource,
+          drillable: hasDrillAxisChildren(progress),
+          payload: { node, progress },
+        })
+      );
     });
 
     return items.sort(compareSpineItems);
@@ -120,6 +170,8 @@ window.ChronoSpine = window.ChronoSpine || {};
   }
 
   CS.compareSpineItems = compareSpineItems;
+  CS.hasDrillAxisChildren = hasDrillAxisChildren;
+  CS.makeDrillAxisNode = makeDrillAxisNode;
   CS.buildNodeSpineItems = buildNodeSpineItems;
   CS.buildProgressSpineItems = buildProgressSpineItems;
   CS.findSpineItemByKey = findSpineItemByKey;
