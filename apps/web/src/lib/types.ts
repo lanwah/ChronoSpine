@@ -43,8 +43,36 @@ export type Timeline = {
   id: string
   title: string
   summary?: string | null
+  coverFrom?: string
+  coverTo?: string
+  rangeStart?: string | null
+  rangeEnd?: string | null
+  createdAt?: string
+  updatedAt?: string
   phases: Phase[]
   nodes: EventNode[]
+}
+
+export type TimelineListItem = {
+  id: string
+  title: string
+  summary?: string | null
+  coverFrom: string
+  coverTo: string
+  rangeStart?: string | null
+  rangeEnd?: string | null
+  createdAt: string
+  updatedAt: string
+  nodeCount: number
+}
+
+export type TimelineInput = {
+  title: string
+  summary: string | null
+  coverFrom: string
+  coverTo: string
+  rangeStart: string | null
+  rangeEnd: string | null
 }
 
 export type ViewMode = 'sidebar' | 'drill'
@@ -77,3 +105,5 @@ export type ProgressInput = {
 }
 
 export const DEMO_TIMELINE_ID = 'tl-deepseek-demo'
+export const DEFAULT_COVER_FROM = '#0d9488'
+export const DEFAULT_COVER_TO = '#1e3a5f'

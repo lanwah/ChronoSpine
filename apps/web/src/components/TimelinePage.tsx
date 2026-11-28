@@ -11,6 +11,7 @@ import {
   updateProgress,
 } from '../lib/api'
 import { formatInstant, fromDatetimeLocalValue } from '../lib/datetime'
+import { filterNodes } from '../lib/filterNodes'
 import {
   buildNodeSpineItems,
   buildProgressSpineItems,
@@ -63,6 +64,9 @@ export function TimelinePage() {
   const [editor, setEditor] = useState<'create' | 'edit' | null>(null)
   const [keyword, setKeyword] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
+  const [activeTags, setActiveTags] = useState<string[]>([])
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -77,25 +81,36 @@ export function TimelinePage() {
     refresh().catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
   }, [id])
 
+  const allTags = useMemo(() => {
+    if (!data) return [] as string[]
+    const set = new Set<string>()
+    for (const n of data.nodes) {
+      for (const t of n.tags) {
+        if (t.trim()) set.add(t)
+      }
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, 'zh'))
+  }, [data])
+
   const nodesSorted = useMemo(() => {
     if (!data) return []
-    const kw = keyword.trim().toLowerCase()
-    let list = [...data.nodes]
-    if (phaseFilter) list = list.filter((n) => n.phaseId === phaseFilter)
-    if (kw) {
-      list = list.filter(
-        (n) =>
-          n.title.toLowerCase().includes(kw) ||
-          (n.summary ?? '').toLowerCase().includes(kw) ||
-          n.tags.some((t) => t.toLowerCase().includes(kw)),
-      )
-    }
+    const list = filterNodes(data.nodes, {
+      keyword,
+      phaseId: phaseFilter || undefined,
+      tags: activeTags,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
+    })
     return list.sort((a, b) => {
       const ta = new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()
       if (ta !== 0) return sortAsc ? ta : -ta
       return sortAsc ? a.sameDayOrder - b.sameDayOrder : b.sameDayOrder - a.sameDayOrder
     })
-  }, [data, keyword, phaseFilter, sortAsc])
+  }, [data, keyword, phaseFilter, activeTags, dateFrom, dateTo, sortAsc])
+
+  const toggleTag = (tag: string) => {
+    setActiveTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
+  }
 
   const frame = navStack[navStack.length - 1] ?? { type: 'main' as const }
   const drilled = viewMode === 'drill' && frame.type !== 'main'
@@ -433,6 +448,11 @@ export function TimelinePage() {
         <aside className={`timeline-sidebar${sidebarOpen ? ' is-open' : ''}${drilled ? ' is-drill-locked' : ''}`}>
           <h2>{data.title}</h2>
           <p className="meta">{data.summary}</p>
+          {data.rangeStart || data.rangeEnd ? (
+            <p className="meta">
+              起止 {data.rangeStart ?? '…'} — {data.rangeEnd ?? '至今'}
+            </p>
+          ) : null}
           {drilled ? (
             <p className="filter-drill-hint">下钻浏览中，返回主时间轴后可筛选</p>
           ) : null}
@@ -466,13 +486,58 @@ export function TimelinePage() {
                 ))}
               </select>
             </div>
+            <div className="field">
+              <span className="field-label">时间范围</span>
+              <div className="field-row-2">
+                <input
+                  className="input"
+                  type="date"
+                  aria-label="起始日期"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  disabled={drilled}
+                />
+                <input
+                  className="input"
+                  type="date"
+                  aria-label="结束日期"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  disabled={drilled}
+                />
+              </div>
+            </div>
+            <div>
+              <span className="field-label">标签筛选</span>
+              <div className="tag-cloud">
+                {allTags.length === 0 ? (
+                  <span className="meta">暂无标签</span>
+                ) : (
+                  allTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={activeTags.includes(tag) ? 'is-active' : ''}
+                      disabled={drilled}
+                      onClick={() => toggleTag(tag)}
+                    >
+                      <span className="chip">{tag}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         </aside>
 
         <section className="timeline-main" aria-label="竖向时间轴">
           <div className="toolbar">
             <div className="toolbar-group">
-              <span className="chip">演示数据 · {data.nodes.length} 节点</span>
+              <span className="chip">
+                {nodesSorted.length === data.nodes.length
+                  ? `${data.nodes.length} 节点`
+                  : `筛选 ${nodesSorted.length} / ${data.nodes.length} 节点`}
+              </span>
               <button
                 type="button"
                 className="btn btn-ghost btn-icon-only"
@@ -558,6 +623,9 @@ export function TimelinePage() {
             </nav>
           ) : null}
 
+          {!drilled && nodesSorted.length === 0 ? (
+            <p className="empty-state">无匹配节点，请调整关键词、标签、阶段或时间范围</p>
+          ) : null}
           <SpineTrack
             nodes={nodesSorted}
             phases={data.phases}

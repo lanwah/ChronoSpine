@@ -64,6 +64,19 @@
   gap: 1rem;
 }
 
+.filter-stack .field-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.filter-stack .field-row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
 .tag-cloud {
   display: flex;
   flex-wrap: wrap;

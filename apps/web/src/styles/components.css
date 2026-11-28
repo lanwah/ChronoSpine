@@ -254,6 +254,12 @@
   gap: 0.5rem;
 }
 
+.form-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #fca5a5;
+}
+
 .btn-danger {
   background: rgba(248, 113, 113, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.35);

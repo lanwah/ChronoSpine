@@ -12,6 +12,20 @@ public class TimelineDomainTests
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         var nodes = doc.RootElement.GetProperty("nodes");
         Assert.True(nodes.GetArrayLength() >= 10);
+
+        var timeline = doc.RootElement.GetProperty("timeline");
+        Assert.True(timeline.TryGetProperty("coverGradient", out var gradient));
+        Assert.Equal(JsonValueKind.Array, gradient.ValueKind);
+        Assert.True(gradient.GetArrayLength() >= 2);
+    }
+
+    [Fact]
+    public void Timeline_input_requires_title_shape()
+    {
+        var input = new TimelineInput("产品里程碑", "简介", "#0d9488", "#1e3a5f", new DateOnly(2024, 1, 1), null);
+        Assert.Equal("产品里程碑", input.Title);
+        Assert.Equal(new DateOnly(2024, 1, 1), input.RangeStart);
+        Assert.Null(input.RangeEnd);
     }
 
     [Fact]

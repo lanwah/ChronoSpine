@@ -61,6 +61,30 @@
 .timeline-card {
   padding: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  flex: 1;
+}
+
+.timeline-card-link:hover {
+  text-decoration: none;
+}
+
+.timeline-card-link:hover h3 {
+  color: var(--spine-glow);
+}
+
+.timeline-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 1rem 0.85rem;
+  gap: 0.5rem;
 }
 
 .timeline-card-cover {

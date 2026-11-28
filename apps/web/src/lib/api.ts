@@ -1,4 +1,4 @@
-import type { NodeInput, ProgressInput, Timeline } from './types'
+import type { NodeInput, ProgressInput, Timeline, TimelineInput, TimelineListItem } from './types'
 import { DEMO_TIMELINE_ID } from './types'
 
 async function readJson<T>(res: Response): Promise<T> {
@@ -8,6 +8,39 @@ async function readJson<T>(res: Response): Promise<T> {
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
+}
+
+export async function listTimelines(): Promise<TimelineListItem[]> {
+  let rows = await readJson<TimelineListItem[]>(await fetch('/api/timelines'))
+  if (rows.length === 0) {
+    await fetch('/api/seed', { method: 'POST' })
+    rows = await readJson<TimelineListItem[]>(await fetch('/api/timelines'))
+  }
+  return rows
+}
+
+export async function createTimeline(input: TimelineInput) {
+  return readJson<TimelineListItem>(
+    await fetch('/api/timelines', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  )
+}
+
+export async function updateTimeline(id: string, input: TimelineInput) {
+  return readJson<TimelineListItem>(
+    await fetch(`/api/timelines/${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  )
+}
+
+export async function deleteTimeline(id: string) {
+  return readJson(await fetch(`/api/timelines/${id}`, { method: 'DELETE' }))
 }
 
 export async function loadTimeline(id: string): Promise<Timeline> {

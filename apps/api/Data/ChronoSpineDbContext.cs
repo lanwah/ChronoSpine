@@ -20,7 +20,58 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
     }
 }
 
-public sealed class Timeline { public string Id { get; set; } = Guid.NewGuid().ToString("N"); public string Title { get; set; } = ""; public string? Summary { get; set; } public List<TimelinePhase> Phases { get; set; } = []; public List<EventNode> Nodes { get; set; } = []; }
-public sealed class TimelinePhase { public string Id { get; set; } = Guid.NewGuid().ToString("N"); public string TimelineId { get; set; } = ""; public Timeline Timeline { get; set; } = null!; public string Name { get; set; } = ""; public int SortOrder { get; set; } public string ColorToken { get; set; } = "teal"; }
-public sealed class EventNode { public string Id { get; set; } = Guid.NewGuid().ToString("N"); public string TimelineId { get; set; } = ""; public Timeline Timeline { get; set; } = null!; public string? PhaseId { get; set; } public DateTime OccurredAt { get; set; } public int SameDayOrder { get; set; } public string Title { get; set; } = ""; public string? Summary { get; set; } public string? Description { get; set; } public string Importance { get; set; } = "normal"; public string TagsJson { get; set; } = "[]"; public string? EventSourceJson { get; set; } public string SameTopicJson { get; set; } = "[]"; public List<ProgressItem> Progress { get; set; } = []; }
-public sealed class ProgressItem { public string Id { get; set; } = Guid.NewGuid().ToString("N"); public string NodeId { get; set; } = ""; public EventNode Node { get; set; } = null!; public DateTime OccurredAt { get; set; } public int SortOrder { get; set; } public string Title { get; set; } = ""; public string? Summary { get; set; } public string? EventSourceJson { get; set; } public string SameTopicJson { get; set; } = "[]"; }
+public sealed class Timeline
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "";
+    public string? Summary { get; set; }
+    public string CoverFrom { get; set; } = "#0d9488";
+    public string CoverTo { get; set; } = "#1e3a5f";
+    public DateOnly? RangeStart { get; set; }
+    public DateOnly? RangeEnd { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public List<TimelinePhase> Phases { get; set; } = [];
+    public List<EventNode> Nodes { get; set; } = [];
+}
+
+public sealed class TimelinePhase
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string Name { get; set; } = "";
+    public int SortOrder { get; set; }
+    public string ColorToken { get; set; } = "teal";
+}
+
+public sealed class EventNode
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string? PhaseId { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public int SameDayOrder { get; set; }
+    public string Title { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? Description { get; set; }
+    public string Importance { get; set; } = "normal";
+    public string TagsJson { get; set; } = "[]";
+    public string? EventSourceJson { get; set; }
+    public string SameTopicJson { get; set; } = "[]";
+    public List<ProgressItem> Progress { get; set; } = [];
+}
+
+public sealed class ProgressItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string NodeId { get; set; } = "";
+    public EventNode Node { get; set; } = null!;
+    public DateTime OccurredAt { get; set; }
+    public int SortOrder { get; set; }
+    public string Title { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? EventSourceJson { get; set; }
+    public string SameTopicJson { get; set; } = "[]";
+}

@@ -1,6 +1,6 @@
 # ChronoSpine
 
-ChronoSpine is a vertical-timeline application. Phase 0 delivered the monorepo skeleton; **phase 1** delivers a single DeepSeek demo timeline with node CRUD, nested sources/same-topic/progress, and sidebar + drill view modes.
+ChronoSpine is a vertical-timeline application. **Phase 2** adds a timeline library page, multi-timeline CRUD, and in-axis search/filter (keyword, tags, phase, date range).
 
 ## Prerequisites
 
@@ -29,13 +29,20 @@ On Windows you can also use `scripts\start-api.bat`.
 pnpm dev:web
 ```
 
-### Seed & open the demo axis
+### Seed, library & filters
 
 1. API applies EF migrations on startup (`apps/api/chronospine.db`).
-2. Seed is **idempotent**: `POST /api/seed` imports `design/model/sample-timeline.json` only when `tl-deepseek-demo` is missing; if it already exists the call returns `{ seeded: false }`.
-3. Open `http://localhost:5173/` → **打开 DeepSeek 演示时间轴**, or go directly to `/t/tl-deepseek-demo`.
-4. The web app auto-calls seed when the demo timeline 404s.
-5. Edit a node (详情 → 编辑), save, refresh — changes should persist.
+2. Seed is **idempotent**: `POST /api/seed` imports `design/model/sample-timeline.json` only when `tl-deepseek-demo` is missing.
+3. Open `http://localhost:5173/` — library grid lists timelines (auto-seeds when empty).
+4. **新建时间轴** → open `/t/:id` → add a node → return to `/` and confirm the card updates.
+5. On the demo axis: use sidebar keyword / tag cloud / phase / date range; chip shows filtered counts.
+6. Optional API checks:
+
+```powershell
+curl http://localhost:5154/api/timelines
+curl "http://localhost:5154/api/timelines/tl-deepseek-demo/nodes?tag=%E5%8F%91%E5%B8%83"
+curl -X POST http://localhost:5154/api/timelines -H "Content-Type: application/json" -d "{\"title\":\"空轴\",\"summary\":null,\"coverFrom\":\"#0d9488\",\"coverTo\":\"#1e3a5f\",\"rangeStart\":null,\"rangeEnd\":null}"
+```
 
 Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
@@ -43,19 +50,10 @@ Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
 ```powershell
 pnpm lint
-pnpm test:run
+pnpm test
 pnpm build:web
-dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
-```
-
-Optional API smoke:
-
-```powershell
-curl http://localhost:5154/health
-curl -X POST http://localhost:5154/api/seed
-curl http://localhost:5154/api/timelines/tl-deepseek-demo
 ```
 
 ## Data notes
 
-SQLite is the phase 0–1 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication, share links, multi-timeline library CRUD, and filter APIs are deferred to later phases.
+SQLite is the phase 0–2 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication, share links, and JSON export remain deferred to later phases.

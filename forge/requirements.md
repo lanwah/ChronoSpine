@@ -4,59 +4,64 @@
 
 ```text
 USER_ORIGINAL（2026-11-28）
-继续往前推进，形成开发计划
-→ 进入 MVP 阶段 1：单时间轴 + 节点 CRUD（见 plans/mvp-phases.md）
+继续推进 → 选 A：开阶段 2 Forge 切片（库页 + 筛选 + 多时间轴 CRUD）
 ```
 
 ```text
 USER_ORIGINAL（既有材料，本轮纳入范围引用）
-— docs/origin.md §4.1–4.2.1：竖向时间轴、节点 CRUD、事件源/同题/进展嵌套
-— plans/mvp-phases.md §阶段 1：Timeline/Phase/EventNode、竖向轴页、节点表单、种子 DeepSeek 数据
-— design/model/schema.md + design/timeline.html：UI/领域参照
-— 已确认：RAW-012 / RAW-013 / RAW-014（工程验收归属本业务阶段）
-— 技术栈沿用阶段 0：Vite+React+TS / ASP.NET Minimal APIs / EF Core + SQLite
+— plans/mvp-phases.md §阶段 2：库页、关键词/标签/阶段/时间范围筛选 API、多时间轴 CRUD、封面/简介/起止时间
+— docs/origin.md §4.3–4.4、§8 验收示例 1–2（创建轴、录入、搜索、标签筛选）
+— design/index.html + TIMELINE_LIBRARY：库页卡片网格；design/timeline.html：侧栏筛选 UI
+— design/model/schema.md：Timeline 封面/起止；TimelineViewState 筛选字段
+— 技术栈沿用：Vite+React+TS / ASP.NET Minimal APIs / EF Core + SQLite；无鉴权
 ```
 
 ## 条目
 
 | ID | 摘要 | 分类 | 优先级 | 状态 | 来源 | 关联 Q |
 |----|------|------|--------|------|------|--------|
-| RAW-101 | 持久化 `Timeline` / `Phase` / `EventNode` / `ProgressItem`；`SourceRef` 按 schema 挂载（节点与进展） | 功能 | P0 | CONFIRMED | mvp-phases §1 + schema | Q-101 |
-| RAW-102 | REST：按 id 读取时间轴聚合（含 phases、nodes、嵌套源/同题/进展） | 功能 | P0 | CONFIRMED | mvp-phases §1 | Q-101 |
-| RAW-103 | REST：事件节点增删改；同日 `sameDayOrder` 可调（按钮即可，不做拖拽） | 功能 | P0 | CONFIRMED | mvp-phases §1 + origin §6 拖拽非本轮 | Q-101 |
-| RAW-104 | REST：进展条目增删改（挂在节点下）；事件源/同题随节点或进展一并读写 | 功能 | P0 | CONFIRMED | origin §4.2.1 | Q-101 |
-| RAW-105 | 种子：导入 `design/model/sample-timeline.json`（≥10 节点演示轴） | 功能 | P0 | CONFIRMED | mvp-phases §1 | Q-101 |
-| RAW-106 | Web `/t/:id`：竖向主轴（阶段分组、正/倒序、节点卡片、详情侧栏），行为对齐 `design/timeline.html` | 功能 | P0 | CONFIRMED | mvp-phases §1 | Q-101 |
-| RAW-107 | 节点表单：日期时间、标题、描述、标签、重要性、阶段、事件源、同题、进展可编辑 | 功能 | P0 | CONFIRMED | mvp-phases §1 | Q-101 |
-| RAW-108 | `viewMode`：`sidebar` + `drill`；主轴下钻同构（RAW-012）、可下钻标识（RAW-013）、全局排序（RAW-014） | 功能 | P0 | CONFIRMED | 关键决策 + RAW-012–014 | Q-102 |
-| RAW-109 | 库页 `/`：至少能进入演示轴（完整多时间轴 CRUD 属阶段 2） | 功能 | P1 | CONFIRMED | 切片边界 | Q-101 |
-| RAW-110 | 鉴权 / 分享 / 检索筛选 API / 附件上传 / 多时间轴管理 — **本轮不做** | 约束 | P0 | DEFERRED | mvp-phases §2–4；附件非 MVP 排队 | — |
+| RAW-201 | `Timeline` 补齐库页字段：`cover`（展示用）、`rangeStart`/`rangeEnd`、`createdAt`/`updatedAt`；列表可派生 `nodeCount` | 功能 | P0 | CONFIRMED | mvp-phases §2 + schema | Q-201 |
+| RAW-202 | REST：时间轴列表 `GET /api/timelines`；单轴元数据 `POST/PUT/DELETE /api/timelines[/{id}]`（删轴级联节点/阶段/进展） | 功能 | P0 | CONFIRMED | mvp-phases §2 + origin §4.4 | Q-202 |
+| RAW-203 | REST：节点检索/筛选（关键词、标签、阶段、时间范围）；可挂在轴聚合或独立查询，须可被 Web 复用 | 功能 | P0 | CONFIRMED | mvp-phases §2 + origin §4.3 | Q-203 |
+| RAW-204 | Web `/`：库页对齐 `design/index.html`（hero +「我的时间轴」卡片网格）；可进入任意轴 `/t/:id` | 功能 | P0 | CONFIRMED | mvp-phases §2 | — |
+| RAW-205 | Web：新建/编辑/删除时间轴（标题必填；简介、封面展示、起止时间可选） | 功能 | P0 | CONFIRMED | mvp-phases §2 | Q-201 |
+| RAW-206 | Web `/t/:id`：侧栏筛选闭环 — 关键词、标签云、阶段、时间范围；与 API/客户端过滤结果一致 | 功能 | P0 | CONFIRMED | design/timeline.html + schema ViewState | Q-203 |
+| RAW-207 | 验收场景：可新建空轴并录入节点；演示轴可搜索与按标签筛选（origin §8 前半） | 验收 | P0 | CONFIRMED | origin §8 | — |
+| RAW-208 | 分享链接、JSON 导出、注册登录、visibility — **本轮不做** | 约束 | P0 | DEFERRED | mvp-phases §3–4 | — |
 
 ### 本轮明确非目标（切片边界）
 
 | 说明 | 来源 |
 |------|------|
-| 多时间轴库 CRUD、关键词/标签/阶段/时间范围筛选 API | 阶段 2 |
-| ShareLink、JSON/CSV 导出 | 阶段 3 |
-| 注册登录、visibility 权限闭环 | 阶段 4（RAW-011） |
+| ShareLink、`/s/:token` 只读分享、JSON/CSV 导出 | 阶段 3 |
+| 注册登录、`visibility`、owner 权限 | 阶段 4 |
 | 附件上传、拖拽改序、横向主视图、AI 抓事件 | origin §6 / 非 MVP |
 | 完整 SRS / 把 `design/` 拷进生产冒充实现 | Forge 原则 |
 
 ## 澄清笔记
 
-### Q-101 — 本轮范围 = 阶段 1
+### Q-201 — 库页封面如何存储
 
 - D等级：D1
 - 选项（推荐 A）：
-  - **A（推荐）**：按 `plans/mvp-phases.md` 阶段 1 + 嵌套源/同题/进展（否则种子与原型无法对齐）
-  - B：仅扁平节点（title/date/tags），嵌套与双模式延后
+  - **A（推荐）**：存一对渐变色（如 `coverFrom`/`coverTo`），对齐 `design/` 卡片；`coverUrl` 本轮不做
+  - B：仅 `coverUrl` 字符串（可空）；无图时用默认渐变
   - C：其他（用户说明）
 - 状态：**CONFIRMED A**（2026-11-28）
 
-### Q-102 — 浏览模式是否进阶段 1
+### Q-202 — 删轴行为
 
 - D等级：D1
 - 选项（推荐 A）：
-  - **A（推荐）**：`sidebar` + `drill` 均实现，并验收 RAW-012/013/014
-  - B：仅侧栏模式；下钻延后
+  - **A（推荐）**：`DELETE` 级联删除该轴下阶段、节点、进展；不可恢复（MVP）
+  - B：软删除（`deletedAt`）；本轮仍隐藏，物理清理由后排
+- 状态：**CONFIRMED A**（2026-11-28）
+
+### Q-203 — 节点筛选落点
+
+- D等级：D1
+- 选项（推荐 A）：
+  - **A（推荐）**：轴内筛选以**客户端**为主（聚合 GET 已含全量节点；阶段 1 已有关键词/阶段）；本轮补标签云 + 时间范围；另提供轻量 `GET /api/timelines/{id}/nodes?…` 便于验收与后续扩展
+  - B：强制服务端筛选为主；Web 每次改筛选都打 API（聚合 GET 不再用于筛选）
+  - C：仅客户端，不新增筛选 API
 - 状态：**CONFIRMED A**（2026-11-28）
