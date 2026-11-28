@@ -1,13 +1,33 @@
 # ChronoSpine
 
-ChronoSpine is a vertical-timeline application. **Phase 4** adds email/password auth (JWT), timeline ownership, and visibility fields.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Vertical-timeline app for recording and tracing important events along a spine-like axis（竖向时间轴）.
+
+MVP (phases 0–4) is complete: library + editor + share links + JWT auth / visibility.
+
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Web | Vite + React + TypeScript |
+| API | ASP.NET Core Minimal APIs |
+| Data | EF Core + SQLite (PostgreSQL later) |
+
+## Features
+
+- Vertical timeline with chronological / reverse order and phase grouping
+- Event nodes: date, title, description, tags, sources, same-topic refs, progress
+- Timeline library with cover gradients; create / edit / hard-delete
+- Read-only share links (`/s/:token`) and client JSON export
+- Email/password auth (JWT); ownership; private / unlisted / public visibility (no public catalog yet)
 
 ## Prerequisites
 
-- Node.js 22+ and pnpm 10+
-- .NET SDK 10+
+- Node.js 22+ and [pnpm](https://pnpm.io/) 10+
+- [.NET SDK](https://dotnet.microsoft.com/download) 10+
 
-## Start locally (acceptance path)
+## Quick start
 
 From the repository root:
 
@@ -15,46 +35,40 @@ From the repository root:
 pnpm install
 ```
 
-Open two terminals:
+Two terminals:
 
 ```powershell
-# Terminal 1 — migrate SQLite + serve API on http://localhost:5154
+# Terminal 1 — migrate SQLite + API on http://localhost:5154
 dotnet run --project apps/api/ChronoSpine.Api.csproj
 ```
 
 On Windows you can also use `scripts\start-api.bat`.
 
 ```powershell
-# Terminal 2 — SPA at the URL printed by Vite (usually http://localhost:5173)
+# Terminal 2 — SPA (usually http://localhost:5173)
 pnpm dev:web
 ```
 
-### Auth & library (phase 4)
+Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
-1. API applies EF migrations on startup and ensures demo user `demo@chronospine.local` / `Demo123!`.
-2. Open `http://localhost:5173/` → redirected to `/login` (demo credentials prefilled).
-3. After login, library lists **your** timelines only; empty demo library auto-seeds DeepSeek demo axis.
-4. **新建时间轴** → set visibility (private / unlisted / public; no public catalog this phase) → open `/t/:id`.
-5. Register a second account; confirm the first user’s private axis is **not** listed and `/t/{id}` returns not found.
+### Demo login
 
-### Share & JSON export
+| Field | Value |
+|-------|--------|
+| Email | `demo@chronospine.local` |
+| Password | `Demo123!` |
 
-1. As owner, open an axis → **分享** → generate/copy link → open `/s/{token}` anonymously.
-2. Confirm share page is read-only (no add/edit/delete).
-3. Owner can still **导出 JSON** from the editor.
+1. Open `http://localhost:5173/` → `/login` (demo credentials prefilled).
+2. Library lists **your** timelines; an empty demo library auto-seeds the DeepSeek sample axis.
+3. Create timelines, edit nodes on `/t/:id`, share read-only links, export JSON.
 
-Optional API checks:
+### Optional API checks
 
 ```powershell
-# login
 curl -s -X POST http://localhost:5154/api/auth/login -H "content-type: application/json" -d "{\"email\":\"demo@chronospine.local\",\"password\":\"Demo123!\"}"
 # use returned token:
 curl -H "Authorization: Bearer <token>" http://localhost:5154/api/timelines
-curl -X POST -H "Authorization: Bearer <token>" http://localhost:5154/api/timelines/tl-deepseek-demo/share
-curl http://localhost:5154/api/share/<share-token>
 ```
-
-Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
 ## Verify
 
@@ -65,6 +79,17 @@ pnpm build:web
 dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 ```
 
+## Docs & design
+
+- Product origin / MVP scope: [docs/origin.md](docs/origin.md)
+- Phased plan: [plans/mvp-phases.md](plans/mvp-phases.md)
+- UI / data prototypes: [design/](design/)
+- Living board: [project.md](project.md)
+
 ## Data notes
 
-SQLite is the phase 0–4 default; DB files are gitignored. If a local DB fails to migrate, delete `apps/api/chronospine.db` (and `-shm`/`-wal` if present) and restart the API. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap.
+SQLite is the default for phases 0–4; DB files are gitignored. If a local DB fails to migrate, delete `apps/api/chronospine.db` (and `-shm` / `-wal` if present) and restart the API. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

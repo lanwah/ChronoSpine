@@ -8,6 +8,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 阶段 4：JWT 注册/登录、Owner/Visibility、写接口鉴权、库页仅「我的」、分享仍匿名只读；目视验收通过。
 - 演示账号：`demo@chronospine.local` / `Demo123!`。
 - 技术栈：Vite+React+TS / ASP.NET Core Minimal APIs / EF Core + **SQLite**，后期升 PG。
+- 已以 **MIT** 发布到 GitHub：https://github.com/lanwah/ChronoSpine
 
 ## 关键决策
 - 竖向时间轴为核心差异点；MVP 不做以横向时间轴为主视图（见 `docs/origin.md` §6）。

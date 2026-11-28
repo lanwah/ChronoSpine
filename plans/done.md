@@ -40,3 +40,4 @@
 - 2026-11-28 — 开阶段 4 Forge 切片：写入 requirements / analysis / 计划草案 TODO-401–406（见 [forge/plan.md](../forge/plan.md)）。
 - 2026-11-28 — 确认 Q-401/402/403 = A；阶段 4 F5：JWT 鉴权、Owner/Visibility、库页登录、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。
 - 2026-11-28 — 目视验收阶段 4 通过；修复分享弹窗后关闸；MVP 阶段 0–4 闭环。
+- 2026-11-28 — 补充 MIT LICENSE 与公开 README，发布到 GitHub（https://github.com/lanwah/ChronoSpine）。
