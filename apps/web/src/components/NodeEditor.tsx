@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../lib/datetime'
 import type { EventNode, NodeInput, Phase, SourceRef } from '../lib/types'
@@ -39,6 +39,7 @@ function emptyProgress(): DraftProgress {
 }
 
 export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const [occurredAt, setOccurredAt] = useState(toDatetimeLocalValue(node?.occurredAt ?? new Date().toISOString()))
   const [title, setTitle] = useState(node?.title ?? '')
   const [summary, setSummary] = useState(node?.summary ?? '')
@@ -74,6 +75,15 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
+    return () => {
+      if (dialog.open) dialog.close()
+    }
+  }, [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -120,7 +130,14 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
   }
 
   return (
-    <dialog className="modal-dialog" open>
+    <dialog
+      ref={dialogRef}
+      className="modal-dialog"
+      onCancel={(e) => {
+        e.preventDefault()
+        onCancel()
+      }}
+    >
       <div className="modal-header">
         <h2>{mode === 'create' ? '添加事件节点' : '编辑事件节点'}</h2>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>

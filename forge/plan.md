@@ -1,6 +1,6 @@
 # Development Plan
 
-- 状态：F5 已实现（Q-101/Q-102 = A；待用户目视验收）
+- 状态：F5 已关闸（目视验收通过；墙钟时间/`showModal` 验收修补已落地）
 - 依据：[analysis.md](analysis.md)；产品 UI 参照 `design/timeline.html` + [design/model/schema.md](../design/model/schema.md)
 - 日期：2026-11-28
 - 范围：MVP **阶段 1** — 单时间轴 + 节点 CRUD（含嵌套源/同题/进展与双浏览模式）

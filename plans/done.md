@@ -30,3 +30,4 @@
 - 2026-11-28 — 开阶段 1 Forge 切片：写入 requirements / analysis / 计划草案 TODO-101–110（见 [forge/plan.md](../forge/plan.md)）。
 - 2026-11-28 — 修复 API 启动崩溃：手写 `AddTimelineDomain` 未更新 ModelSnapshot 触发 `PendingModelChangesWarning`；已用 `dotnet ef` 重生成迁移并验证 `/health`。
 - 2026-11-28 — 确认 Q-101/Q-102 = A；阶段 1 F5：Web 对齐 design 主轴/双模式、API reorder、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。
+- 2026-11-28 — 目视验收阶段 1 通过；修编辑弹窗顶层（`showModal`）与墙钟时间无 UTC 偏移；演示轴时间已还原。
