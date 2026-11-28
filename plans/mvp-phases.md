@@ -67,6 +67,6 @@
 
 ## 建议的下一步（执行顺序）
 
-1. 在仓库根创建 `apps/web`、`apps/api`（或等价 monorepo 结构）与 `docker-compose` Postgres。
-2. 将 design tokens 迁入 web 主题；时间轴页先接 mock API，再换真实 CRUD。
-3. 阶段 1 完成后更新 [project.md](../project.md) 与 [plans/done.md](./done.md)。
+1. ~~阶段 0 骨架~~（已完成）。
+2. 确认并执行阶段 1 任务清单：[forge/plan.md](../forge/plan.md)（TODO-101–110）。
+3. 阶段 1 完成后更新 [project.md](../project.md) 与 [plans/done.md](./done.md)，再开阶段 2。

@@ -26,4 +26,7 @@
 - 2026-11-28 — Q-005：阶段 0–1 先 SQLite、后期升 PostgreSQL；修订 RAW-002/007/010 与 [forge/analysis.md](../forge/analysis.md)
 - 2026-11-28 — 技术栈细项拍板完成（Q-002–005）；待办中「确定技术栈」关闭，余「搭骨架」
 - 2026-11-28 — 确认 F2 分析；跳过 F3；写入 F4 计划草案 [forge/plan.md](../forge/plan.md)（TODO-001–008）
-- 2026-11-28 — 完成阶段 0 monorepo 骨架：React/Vite 三路由、Minimal API health、EF Core + SQLite 基线迁移、设计 tokens 主题、CI/占位测试与 Windows API 启动脚本（见 [forge/plan.md](../forge/plan.md)）。
+- 2026-11-28 — 完成阶段 0 monorepo 骨架：React/Vite 三路由、Minimal API health、EF Core + SQLite 基线迁移、设计 tokens 主题、CI/占位测试与 Windows API 启动脚本。
+- 2026-11-28 — 开阶段 1 Forge 切片：写入 requirements / analysis / 计划草案 TODO-101–110（见 [forge/plan.md](../forge/plan.md)）。
+- 2026-11-28 — 修复 API 启动崩溃：手写 `AddTimelineDomain` 未更新 ModelSnapshot 触发 `PendingModelChangesWarning`；已用 `dotnet ef` 重生成迁移并验证 `/health`。
+- 2026-11-28 — 确认 Q-101/Q-102 = A；阶段 1 F5：Web 对齐 design 主轴/双模式、API reorder、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。

@@ -1,93 +1,68 @@
 # Analysis
 
-- 状态：**已确认**（用户选 A：关 F2；跳过 F3 进 F4）
-- 关联需求版本：requirements.md（RAW-001–014；RAW-002/007/010 经 Q-005 修订）
+- 状态：**已确认（Q-101/Q-102 = A；F2 关闭，跳过 F3，F5 进行中）**
+- 关联需求：requirements.md（RAW-101–110；Q-101/102 = A）
 - 日期：2026-11-28
-- 来源：`USER_CONFIRMED_DECISION` Q-001–005=A；分析确认 + 跳过 F3 = A
+- 来源：用户「继续往前推进，形成开发计划」+ `plans/mvp-phases.md` §阶段 1
 
 ## 范围
 
 ### 目标
 
-本轮（阶段 0）交付**可本地一键启动的 monorepo 工程骨架**（默认**不依赖 Docker**）：
+本轮交付**单时间轴可读写闭环**（仍无 Docker / 无鉴权）：
 
-1. `apps/web` + `apps/api`（或等价）可启动（RAW-001）
-2. **SQLite 文件库** + EF Core 空库/基线迁移可应用；架构按可迁 PostgreSQL 编写（RAW-002 + Q-005）（可选：预留 `docker-compose` Postgres，阶段 0 不强制）
-3. 前端 SPA 壳：路由占位 `/`、`/t/:id`、`/s/:token`（RAW-003）
-4. 后端健康检查 API（JSON）（RAW-004）
-5. 从 `design/css/tokens.css` 提炼主题（CSS 变量 / Tailwind theme）（RAW-005）
-6. CI：lint + 单测占位可跑（RAW-006）
-7. 文档或脚本验收「一键起前后端 + 空库」（RAW-007）
+1. EF Core 实体与迁移：`Timeline`、`Phase`、`EventNode`、`ProgressItem`；`SourceRef` 用 JSON/owned 存（避免过早拆表），读写形状对齐 [design/model/schema.md](../design/model/schema.md)
+2. API：时间轴聚合读取；节点 CRUD；进展 CRUD；同日顺序调整（非拖拽）
+3. 种子：导入 DeepSeek 演示 JSON，库中 ≥10 节点
+4. Web `/t/:id`：竖向轴 + 阶段分组 + 全局正/倒序 + 详情侧栏 + 节点表单
+5. 双浏览模式：侧栏子轴 + 主轴下钻（同构、可下钻标识、全局排序）
+6. `/` 可进入演示轴（不做多轴管理）
 
 ### 非目标
 
 | 说明 | 依据 |
 |------|------|
-| 阶段 1–4 业务（节点 CRUD、筛选、多轴、分享、账号等） | Q-001 = A |
-| 完整鉴权闭环（仅可预留扩展位） | RAW-011 DEFERRED |
-| 阶段 0 强制起 PostgreSQL / 完成 PG 数据迁移 | Q-005 = A |
-| RAW-012 / 013 / 014 工程验收（原型已对齐，后续业务阶段实现） | requirements 切片边界 |
-| 完整 SRS / 概要·详细设计 | Forge Flow 边界 |
-| 把 `forge/demo/` 或 `design/` 当生产代码 | Forge 原则 |
+| 多时间轴 CRUD、筛选检索 API | 阶段 2 |
+| 分享链接、导出 | 阶段 3 |
+| 账号与可见性 | 阶段 4 |
+| 附件、拖拽改序 | 非 MVP / origin §6 |
+| 把 `design/` HTML 原样嵌入生产 | Forge 原则 |
 
-## 角色与主流程
+## 推荐决策（确认即生效）
 
-| 角色 | 目标 | 主流程摘要 |
-|------|------|------------|
-| 开发者 | 克隆后本地起环境 | 装依赖 → EF migrate（SQLite 文件）→ api `/health` → web 壳三路由可开 → CI lint+占位测 |
+| ID | 推荐 | 理由 |
+|----|------|------|
+| Q-101 | **A** 完整嵌套模型进阶段 1 | 种子与 `design/` 原型强依赖事件源/同题/进展 |
+| Q-102 | **A** 双模式 + RAW-012/013/014 | 已确认需求，归属「时间轴业务阶段」；推迟会造成二次返工 |
+| 存储 | 继续 SQLite；`SourceRef` / tags 用 JSON 列或 EF owned，**禁止** SQLite 专有 SQL | Q-005 |
+| 鉴权 | 不实现；Timeline 无强制 owner | RAW-011 / RAW-110 |
+| UI | 行为对齐 `design/timeline.html`；视觉沿用现有 tokens | 关键决策 |
 
-无终端用户业务流（本轮无产品功能）。
+## 架构要点
 
-## 功能清单
+```text
+apps/api
+  Data/Entities + Migrations（业务表）
+  Endpoints: timelines/{id}, nodes, progress, seed（或 CLI）
+apps/web
+  /          → 链到演示轴
+  /t/:id     → TimelinePage（主轴 + 侧栏/下钻 + 表单）
+  api client → 开发代理沿用阶段 0
+```
 
-| 能力 | 关联 RAW | 说明 | 优先级 |
-|------|----------|------|--------|
-| Monorepo 双应用可启动 | RAW-001 | web（pnpm）+ api（dotnet）；根文档约定启动 | P0 |
-| SQLite + 空库迁移 | RAW-002 | 默认文件库；PG 为后期目标 | P0 |
-| SPA 路由壳 | RAW-003 | `/`、`/t/:id`、`/s/:token` 占位页 | P0 |
-| 健康检查 API | RAW-004 | REST JSON，如 `{ "ok": true }` | P0 |
-| Design tokens 主题 | RAW-005 | 对齐 `design/css/tokens.css` 深色 + teal | P0 |
-| CI 占位 | RAW-006 | lint + 至少一个 trivial test | P0 |
-| 一键本地验收路径 | RAW-007 | README/脚本；默认无 Docker | P0 |
-| 前端框架 | RAW-008 | Vite + React + TypeScript | P0 |
-| 后端框架 | RAW-009 | ASP.NET Core Minimal APIs + C# | P0 |
-| ORM/迁移 | RAW-010 | EF Core + SQLite；可迁 PG 写法 | P0 |
-| 鉴权预留 | RAW-011 | 本轮不实现 | P1 / DEFERRED |
-| 下钻同构 / 标识 / 全局排序 | RAW-012–014 | 本轮不工程验收；参照 `design/` | 后续 |
+- **聚合读**：一次 `GET` 返回 timeline + phases + nodes（含嵌套），降低首屏 round-trip。
+- **写路径**：节点/进展分资源或嵌套 PUT 均可；计划采用「节点资源为主、进展为子资源」，表单保存时编排调用。
+- **最新进展**：不落库，API/前端由 `progress` 按 `occurredAt` 派生。
+- **id**：可用 Guid；种子可映射 sample 中的稳定字符串 id → Guid，或保留字符串主键（推荐 Guid + 种子映射表/固定 Guid，避免二次迁移）。
 
-## 关键约束
+## 风险
 
-- **总路线**：SPA + REST/JSON API；**存储**阶段 0–1 = SQLite，长期目标 PostgreSQL（Q-005）。
-- **UI**：深色 + teal；tokens 以 `design/css/tokens.css` 为准。
-- **提交规范**：`#序号 说明`。
-- **前端（Q-002）**：Vite + React + TypeScript；包管理推荐 pnpm（`AI_DERIVED`）。
-- **后端（Q-003）**：ASP.NET Core Minimal APIs + C#。
-- **数据（Q-004 + Q-005）**：EF Core 迁移；默认 `Microsoft.EntityFrameworkCore.Sqlite`；避免 SQLite 专有 SQL；升 PG 时再加 Npgsql provider / 切换连接。
-- **跨端类型**（`AI_DERIVED`）：C# / TS 分栈；OpenAPI 或手写 fetch。
+| 风险 | 缓解 |
+|------|------|
+| UI 从静态原型迁 React 工作量大 | 计划拆「只读主轴 → CRUD → 双模式」；先通数据再抠交互 |
+| JSON 列与后期 PG | 使用可移植类型（EF 转换 / 文本 JSON），升级时再评估 |
+| 阶段 1 范围仍偏满 | 验收以「种子可展示 + 节点 CRUD 闭环」为硬门槛；双模式为同轮 P0 但可最后合并 |
 
-## 验收要点
+## 关闸建议
 
-（相对 [plans/mvp-phases.md](../plans/mvp-phases.md) 阶段 0，按 Q-005 修订）
-
-- [ ] 无需 Docker 即可：migrate（SQLite）→ API health → Web 三路由
-- [ ] 空库/基线迁移可成功执行（生成 SQLite 文件）
-- [ ] API 健康检查返回 JSON 成功
-- [ ] Web 占位页可访问，主题色来自 tokens
-- [ ] CI（或本地等价）lint + 单测占位通过
-- [ ] README/脚本描述一键路径；注明后期可迁 PostgreSQL
-
-## 对后续阶段的影响（披露）
-
-- F3 Demo：产品主流程已在 `design/`；`forge/demo/` 不阻塞阶段 0。
-- 升 PG：数据量/多用户压力出现时再做；需单独迁移任务（导出/导入或双写），非改连接串即可。
-- F4/F5：技术栈已齐，确认本分析后即可写计划与实现。
-
-## 未决与假设
-
-| 项 | 类型 | 说明 | 重审点 |
-|----|------|------|--------|
-| Q-002–005 | 已确认 | 见 status.md | — |
-| RAW-011 鉴权 | D2 延期 | JWT/session、邮箱密码 | 阶段 4 |
-| pnpm + dotnet 双工具链 | AI_DERIVED | web pnpm；api `dotnet`；无强制 compose | F4 |
-| OpenAPI 客户端 | AI_DERIVED | 可选 | F4 |
-| 分析范围本身 | 已确认 | 用户选 A 关 F2；跳过 F3 | — |
+- 用户确认 Q-101/Q-102（或默许推荐 A/A）→ 关 F2，**跳过 F3**（产品交互仍以 `design/` 为准）→ 以 [plan.md](plan.md) 进 F5。

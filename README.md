@@ -1,47 +1,61 @@
 # ChronoSpine
 
-ChronoSpine is a vertical-timeline application. This repository currently contains the phase-0 foundation: a React SPA, a minimal ASP.NET Core API, and a local SQLite database managed by EF Core.
+ChronoSpine is a vertical-timeline application. Phase 0 delivered the monorepo skeleton; **phase 1** delivers a single DeepSeek demo timeline with node CRUD, nested sources/same-topic/progress, and sidebar + drill view modes.
 
 ## Prerequisites
 
 - Node.js 22+ and pnpm 10+
 - .NET SDK 10+
 
-## Start locally
+## Start locally (acceptance path)
 
-From the repository root, install the web dependencies once:
+From the repository root:
 
 ```powershell
 pnpm install
 ```
 
-Then open two terminals:
+Open two terminals:
 
 ```powershell
-# Terminal 1 — creates/updates apps/api/chronospine.db and serves the API
+# Terminal 1 — migrate SQLite + serve API on http://localhost:5154
 dotnet run --project apps/api/ChronoSpine.Api.csproj
 ```
 
-On Windows, you can alternatively double-click `scripts\start-api.bat` to start the API through its PowerShell launcher.
+On Windows you can also use `scripts\start-api.bat`.
 
 ```powershell
-# Terminal 2 — serves the SPA at the URL printed by Vite
+# Terminal 2 — SPA at the URL printed by Vite (usually http://localhost:5173)
 pnpm dev:web
 ```
 
-The API health endpoint is available at `http://localhost:5154/health`. Vite proxies `/api` and `/health` to that API during development. The SPA routes are `/`, `/t/:id`, and `/s/:token`.
+### Seed & open the demo axis
+
+1. API applies EF migrations on startup (`apps/api/chronospine.db`).
+2. Seed is **idempotent**: `POST /api/seed` imports `design/model/sample-timeline.json` only when `tl-deepseek-demo` is missing; if it already exists the call returns `{ seeded: false }`.
+3. Open `http://localhost:5173/` → **打开 DeepSeek 演示时间轴**, or go directly to `/t/tl-deepseek-demo`.
+4. The web app auto-calls seed when the demo timeline 404s.
+5. Edit a node (详情 → 编辑), save, refresh — changes should persist.
+
+Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
 ## Verify
 
 ```powershell
 pnpm lint
-pnpm test
+pnpm test:run
 pnpm build:web
 dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 ```
 
-## Data and future PostgreSQL migration
+Optional API smoke:
 
-SQLite is the phase-0 default and its local files are ignored by Git. The API applies EF Core migrations at startup, so no Docker is required. The data layer avoids SQLite-specific SQL; when PostgreSQL is needed, add the Npgsql provider and create a dedicated data-migration plan. Docker Compose is intentionally not included in phase 0.
+```powershell
+curl http://localhost:5154/health
+curl -X POST http://localhost:5154/api/seed
+curl http://localhost:5154/api/timelines/tl-deepseek-demo
+```
 
-Authentication is intentionally deferred; the API has no authentication configured yet.
+## Data notes
+
+SQLite is the phase 0–1 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication, share links, multi-timeline library CRUD, and filter APIs are deferred to later phases.
