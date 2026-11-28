@@ -71,4 +71,4 @@
 2. ~~阶段 1~~（已完成；见历史 [forge/plan.md](../forge/plan.md) TODO-101–110 证据）。
 3. ~~阶段 2~~（已完成；见 [forge/plan.md](../forge/plan.md) TODO-201–206）。
 4. ~~阶段 3~~（已完成关闸；见 [forge/plan.md](../forge/plan.md) TODO-301–306）。
-5. 阶段 4 已实现（待目视验收关闸；见 [forge/plan.md](../forge/plan.md)）。
+5. ~~阶段 4~~（已完成关闸；见 [forge/plan.md](../forge/plan.md) TODO-401–406）。

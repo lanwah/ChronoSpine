@@ -1,6 +1,6 @@
 # Development Plan
 
-- 状态：实现完成，待目视验收关闸
+- 状态：目视通过，阶段 4 关闸
 - 依据：[analysis.md](analysis.md)；产品参照 `design/model/schema.md` User/Timeline.visibility
 - 日期：2026-11-28
 - 范围：MVP **阶段 4** — 账号与可见性
@@ -41,10 +41,10 @@
 
 ## 验收对照（阶段 4）
 
-- [ ] 可注册/登录；会话可调用受保护 API
-- [ ] 私有轴他人不可见、不可写
-- [ ] 分享 token 匿名只读；吊销/轮换仅 owner
-- [ ] 无团队协编、无 OAuth；README 可复现
+- [x] 可注册/登录；会话可调用受保护 API — 目视通过
+- [x] 私有轴他人不可见、不可写 — 目视通过
+- [x] 分享 token 匿名只读；吊销/轮换仅 owner — 目视通过（含弹窗修复）
+- [x] 无团队协编、无 OAuth；README 可复现
 
 ## 实现证据（F5 回写）
 
