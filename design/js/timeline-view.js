@@ -163,23 +163,9 @@ function renderContextProgressRow(progressItem, kindLabel, extraClass) {
     </div>`;
 }
 
-function renderNodeContextTimeline(node) {
+function renderLatestProgressRow(latest) {
   const esc = CS.escapeHtml || ((s) => s);
-  const sorted = CS.sortProgressByTime(node.progress || []);
-  const latest = sorted.length ? sorted[sorted.length - 1] : null;
-  const earlier = sorted.length > 1 ? sorted.slice(0, -1) : [];
-
-  let rows = renderSourceSameTopicItems(node, {
-    sourceLinkClass: "detail-source-link",
-    sameTopicKind: "同题事件",
-  });
-
-  earlier.forEach((p) => {
-    rows += renderContextProgressRow(p, "事件进展");
-  });
-
-  if (latest) {
-    rows += `
+  return `
     <div class="ctx-tl__item ctx-tl__item--progress ctx-tl__item--latest">
       <div class="ctx-tl__rail" aria-hidden="true"><span class="ctx-tl__dot ctx-tl__dot--latest"></span></div>
       <div class="ctx-tl__body">
@@ -190,7 +176,33 @@ function renderNodeContextTimeline(node) {
         ${renderProgressMiniAxis(latest)}
       </div>
     </div>`;
+}
+
+/** 侧栏子轴：进展按 sortAsc；事件源/同题块正序置顶、倒序置底（RAW-014） */
+function renderNodeContextTimeline(node, sortAsc = true) {
+  const sorted = CS.sortProgressByTime(node.progress || []);
+  const latest = sorted.length ? sorted[sorted.length - 1] : null;
+  const earlier = sorted.length > 1 ? sorted.slice(0, -1) : [];
+
+  const metaRows = renderSourceSameTopicItems(node, {
+    sourceLinkClass: "detail-source-link",
+    sameTopicKind: "同题事件",
+  });
+
+  let progressRows = "";
+  if (sortAsc) {
+    earlier.forEach((p) => {
+      progressRows += renderContextProgressRow(p, "事件进展");
+    });
+    if (latest) progressRows += renderLatestProgressRow(latest);
+  } else {
+    if (latest) progressRows += renderLatestProgressRow(latest);
+    [...earlier].reverse().forEach((p) => {
+      progressRows += renderContextProgressRow(p, "事件进展");
+    });
   }
+
+  const rows = sortAsc ? metaRows + progressRows : progressRows + metaRows;
 
   return `<section class="detail-section">
     <h4 class="detail-section-title">节点小时间轴</h4>
@@ -274,13 +286,13 @@ function initTimelineView(options = {}) {
     const frame = currentFrame();
     if (frame.type === "node") {
       const node = getNode(frame.nodeId);
-      return node ? CS.buildNodeSpineItems(node) : [];
+      return node ? CS.buildNodeSpineItems(node, state.sortAsc) : [];
     }
     if (frame.type === "progress") {
       const node = getNode(frame.nodeId);
       const progress = getProgress(frame.nodeId, frame.progressId);
       if (!node || !progress) return [];
-      return CS.buildProgressSpineItems(node, progress);
+      return CS.buildProgressSpineItems(node, progress, state.sortAsc);
     }
     return [];
   }
@@ -368,8 +380,9 @@ function initTimelineView(options = {}) {
     if (els.filterHint) {
       els.filterHint.hidden = !drilled;
     }
+    // RAW-014：排序全局可用；「此刻」仍仅主轴根层有意义
+    if (els.sortToggle) els.sortToggle.disabled = false;
     const mainLevel = state.viewMode === "sidebar" || state.navStack.length === 1;
-    if (els.sortToggle) els.sortToggle.disabled = !mainLevel;
     if (els.scrollNow) els.scrollNow.disabled = !mainLevel;
   }
 
@@ -617,7 +630,7 @@ function initTimelineView(options = {}) {
 
     els.detail.innerHTML =
       renderNodeOverview(node, { showActions: true }) +
-      renderNodeContextTimeline(node);
+      renderNodeContextTimeline(node, state.sortAsc);
 
     if (!readOnly) {
       els.detail.querySelector("[data-detail-action=edit]")?.addEventListener(
@@ -669,7 +682,10 @@ function initTimelineView(options = {}) {
         els.detail.innerHTML = renderNodeOverview(node, { heading: "h3" });
         return;
       }
-      const item = CS.findSpineItemByKey(CS.buildNodeSpineItems(node), state.selectedKey);
+      const item = CS.findSpineItemByKey(
+        CS.buildNodeSpineItems(node, state.sortAsc),
+        state.selectedKey
+      );
       els.detail.innerHTML = item
         ? renderSpineItemDetail(item)
         : '<p class="empty-state">条目不存在</p>';
@@ -688,7 +704,7 @@ function initTimelineView(options = {}) {
         return;
       }
       const item = CS.findSpineItemByKey(
-        CS.buildProgressSpineItems(node, progress),
+        CS.buildProgressSpineItems(node, progress, state.sortAsc),
         state.selectedKey
       );
       els.detail.innerHTML = item
@@ -1011,7 +1027,6 @@ function initTimelineView(options = {}) {
 
   if (els.sortToggle) {
     els.sortToggle.addEventListener("click", () => {
-      if (state.viewMode === "drill" && state.navStack.length > 1) return;
       state.sortAsc = !state.sortAsc;
       els.sortToggle.textContent = state.sortAsc ? "时间正序" : "时间倒序";
       els.sortToggle.setAttribute(
@@ -1019,6 +1034,7 @@ function initTimelineView(options = {}) {
         state.sortAsc ? "true" : "false"
       );
       renderCenter();
+      renderDetail();
     });
   }
 

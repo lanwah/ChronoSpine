@@ -133,6 +133,7 @@ erDiagram
 ## 视图层概念（非持久化）
 
 - **TimelineViewState**：`sortOrder`（asc/desc）、`keyword`、`tagFilter[]`、`phaseFilter[]`、`dateRange`
+  - **`sortOrder` 全局生效**（RAW-014）：与 `viewMode` 无关；主轴根层、主轴下钻子轴（L2/L3）、侧栏节点小时间轴中的计时条目均按该方向排序。
 - **viewMode**：`sidebar` | `drill` — 浏览模式（UI 首选项，可存 localStorage）
   - **侧栏子轴**（`sidebar`）：中间始终为大时间轴，右侧展示节点小时间轴（默认）
   - **主轴下钻**（`drill`）：中间随层级切换脊柱视图，右侧展示选中项展开详情
@@ -152,9 +153,17 @@ erDiagram
 
 原型（`design/`）：下钻 L2/L3 由 `buildNodeSpineItems` / `buildProgressSpineItems` 产出同构节点视图（`title/summary/tags/occurredAt/…`），经同一 `renderAxisNodeRow` 渲染；载荷仍可按 kind 区分事件源/同题/进展以便详情与导航。
 
-### 主轴下钻：层内混排顺序
+### 时间排序（RAW-014）
 
-节点层（L2）与进展层（L3）的同构节点按 `occurredAt` **全局时间正序**混排（同刻时 kind 优先：事件源 → 同题 → 事件进展 → 最新进展）。同题事件每条报道各一张节点卡片。
+`sortOrder`（正序/倒序）为全局视图设置：
+
+| 轴 | 行为 |
+|----|------|
+| 主轴根层 | 节点按 `occurredAt` 正/倒序；「此刻」与阶段头随方向镜像（既有） |
+| 主轴下钻子轴（L2/L3） | 同构节点按 `occurredAt` 混排，方向跟随 `sortOrder`；同刻 kind 优先：事件源 → 同题 → 事件进展 → 最新进展 |
+| 侧栏子轴 | 节点小时间轴中进展等计时条目跟随同一 `sortOrder`；倒序时较新在上；事件源/同题块为结构头，正序置顶、倒序置底 |
+
+同题事件每条报道各一张节点卡片（下钻混排时）。
 
 ## 示例数据
 

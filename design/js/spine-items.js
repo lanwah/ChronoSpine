@@ -9,10 +9,10 @@ window.ChronoSpine = window.ChronoSpine || {};
     return Number.isNaN(d.getTime()) ? 0 : d.getTime();
   }
 
-  function compareSpineItems(a, b) {
+  function compareSpineItems(a, b, sortAsc = true) {
     const ta = instantMs(a.occurredAt);
     const tb = instantMs(b.occurredAt);
-    if (ta !== tb) return ta - tb;
+    if (ta !== tb) return sortAsc ? ta - tb : tb - ta;
     return (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9);
   }
 
@@ -102,7 +102,7 @@ window.ChronoSpine = window.ChronoSpine || {};
     });
   }
 
-  function buildNodeSpineItems(node) {
+  function buildNodeSpineItems(node, sortAsc = true) {
     const items = [];
     const fallbackAt = node.occurredAt;
     const latest = CS.latestProgress(node.progress);
@@ -137,10 +137,10 @@ window.ChronoSpine = window.ChronoSpine || {};
       );
     });
 
-    return items.sort(compareSpineItems);
+    return items.sort((a, b) => compareSpineItems(a, b, sortAsc));
   }
 
-  function buildProgressSpineItems(node, progressItem) {
+  function buildProgressSpineItems(node, progressItem, sortAsc = true) {
     const items = [];
     const fallbackAt = progressItem.occurredAt;
 
@@ -162,7 +162,7 @@ window.ChronoSpine = window.ChronoSpine || {};
       { node, progress: progressItem }
     );
 
-    return items.sort(compareSpineItems);
+    return items.sort((a, b) => compareSpineItems(a, b, sortAsc));
   }
 
   function findSpineItemByKey(items, key) {
