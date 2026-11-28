@@ -5,12 +5,14 @@ import {
   createProgress,
   deleteNode,
   deleteProgress,
+  loadSharedTimeline,
   loadTimeline,
   reorderNode,
   updateNode,
   updateProgress,
 } from '../lib/api'
 import { formatInstant, fromDatetimeLocalValue } from '../lib/datetime'
+import { buildExportPayload, downloadTimelineJson } from '../lib/exportJson'
 import { filterNodes } from '../lib/filterNodes'
 import {
   buildNodeSpineItems,
@@ -28,6 +30,7 @@ import {
 import type { EventNode, NavFrame, Timeline, ViewMode } from '../lib/types'
 import { DEMO_TIMELINE_ID } from '../lib/types'
 import { NodeEditor, type DraftProgress } from './NodeEditor'
+import { ShareDialog } from './ShareDialog'
 import { SpineTrack } from './SpineTrack'
 
 function BrandMark() {
@@ -52,8 +55,9 @@ function SourceChip({ refData }: { refData: NonNullable<ReturnType<typeof normal
   return <span className="source-ref-btn source-ref-btn--no-url">{label}</span>
 }
 
-export function TimelinePage() {
-  const { id = DEMO_TIMELINE_ID } = useParams()
+export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
+  const { id, token } = useParams()
+  const timelineId = id ?? DEMO_TIMELINE_ID
   const [data, setData] = useState<Timeline | null>(null)
   const [error, setError] = useState('')
   const [sortAsc, setSortAsc] = useState(true)
@@ -62,6 +66,7 @@ export function TimelinePage() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [navStack, setNavStack] = useState<NavFrame[]>([{ type: 'main' }])
   const [editor, setEditor] = useState<'create' | 'edit' | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [activeTags, setActiveTags] = useState<string[]>([])
@@ -72,14 +77,17 @@ export function TimelinePage() {
   const trackRef = useRef<HTMLDivElement | null>(null)
 
   const refresh = async () => {
-    const timeline = await loadTimeline(id)
+    const timeline =
+      readOnly && token ? await loadSharedTimeline(token) : await loadTimeline(timelineId)
     setData(timeline)
     return timeline
   }
 
   useEffect(() => {
+    setError('')
+    setData(null)
     refresh().catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
-  }, [id])
+  }, [timelineId, token, readOnly])
 
   const allTags = useMemo(() => {
     if (!data) return [] as string[]
@@ -350,33 +358,35 @@ export function TimelinePage() {
             {!node.progress.length ? <p className="text-muted">暂无进展</p> : null}
           </section>
         ) : null}
-        <div className="detail-actions">
-          <div className="detail-actions__group">
-            <button type="button" className="btn btn-ghost" onClick={() => void reorderNode(node.id, 'up').then(refresh)}>
-              同日上移
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void reorderNode(node.id, 'down').then(refresh)}>
-              同日下移
-            </button>
+        {!readOnly ? (
+          <div className="detail-actions">
+            <div className="detail-actions__group">
+              <button type="button" className="btn btn-ghost" onClick={() => void reorderNode(node.id, 'up').then(refresh)}>
+                同日上移
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => void reorderNode(node.id, 'down').then(refresh)}>
+                同日下移
+              </button>
+            </div>
+            <div className="detail-actions__group detail-actions__group--end">
+              <button type="button" className="btn btn-ghost" onClick={() => setEditor('edit')}>
+                编辑
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={async () => {
+                  if (!confirm(`删除「${node.title}」？`)) return
+                  await deleteNode(node.id)
+                  setSelectedId(null)
+                  await refresh()
+                }}
+              >
+                删除
+              </button>
+            </div>
           </div>
-          <div className="detail-actions__group detail-actions__group--end">
-            <button type="button" className="btn btn-ghost" onClick={() => setEditor('edit')}>
-              编辑
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={async () => {
-                if (!confirm(`删除「${node.title}」？`)) return
-                await deleteNode(node.id)
-                setSelectedId(null)
-                await refresh()
-              }}
-            >
-              删除
-            </button>
-          </div>
-        </div>
+        ) : null}
       </>
     )
   }
@@ -432,15 +442,38 @@ export function TimelinePage() {
 
   return (
     <>
+      {readOnly ? (
+        <div className="share-banner">
+          只读分享视图 · 链接 <strong>/s/{token}</strong> · 不可编辑
+        </div>
+      ) : null}
       <header className="app-header">
         <Link className="brand" to="/">
           <BrandMark />
           ChronoSpine
         </Link>
         <nav className="nav-actions">
-          <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
-            添加节点
-          </button>
+          {readOnly ? (
+            <Link className="btn btn-ghost" to={`/t/${data.id}`}>
+              返回编辑视图
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => downloadTimelineJson(buildExportPayload(data))}
+              >
+                导出 JSON
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setShareOpen(true)}>
+                分享
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
+                添加节点
+              </button>
+            </>
+          )}
         </nav>
       </header>
 
@@ -673,7 +706,7 @@ export function TimelinePage() {
         </aside>
       </div>
 
-      {editor ? (
+      {!readOnly && editor ? (
         <NodeEditor
           mode={editor}
           node={editor === 'edit' ? selectedNode : null}
@@ -704,6 +737,10 @@ export function TimelinePage() {
             await refresh()
           }}
         />
+      ) : null}
+
+      {!readOnly && shareOpen ? (
+        <ShareDialog timelineId={data.id} onClose={() => setShareOpen(false)} />
       ) : null}
     </>
   )

@@ -1,6 +1,6 @@
 # ChronoSpine
 
-ChronoSpine is a vertical-timeline application. **Phase 2** adds a timeline library page, multi-timeline CRUD, and in-axis search/filter (keyword, tags, phase, date range).
+ChronoSpine is a vertical-timeline application. **Phase 3** adds read-only share links (`/s/:token`) and client-side JSON export.
 
 ## Prerequisites
 
@@ -36,12 +36,21 @@ pnpm dev:web
 3. Open `http://localhost:5173/` — library grid lists timelines (auto-seeds when empty).
 4. **新建时间轴** → open `/t/:id` → add a node → return to `/` and confirm the card updates.
 5. On the demo axis: use sidebar keyword / tag cloud / phase / date range; chip shows filtered counts.
-6. Optional API checks:
+
+### Share & JSON export (phase 3)
+
+1. Open `/t/tl-deepseek-demo` (or any axis).
+2. Click **分享** → **生成分享链接** → **复制链接** → open in a new tab (`/s/{token}`).
+3. Confirm the share page shows the teal banner and has **no** add/edit/delete controls.
+4. Back on the editor page, click **导出 JSON** and confirm the download parses (phases + nodes with progress).
+5. Optional API checks:
 
 ```powershell
-curl http://localhost:5154/api/timelines
-curl "http://localhost:5154/api/timelines/tl-deepseek-demo/nodes?tag=%E5%8F%91%E5%B8%83"
-curl -X POST http://localhost:5154/api/timelines -H "Content-Type: application/json" -d "{\"title\":\"空轴\",\"summary\":null,\"coverFrom\":\"#0d9488\",\"coverTo\":\"#1e3a5f\",\"rangeStart\":null,\"rangeEnd\":null}"
+curl -X POST http://localhost:5154/api/timelines/tl-deepseek-demo/share
+curl http://localhost:5154/api/timelines/tl-deepseek-demo/share
+# use the returned token:
+curl http://localhost:5154/api/share/<token>
+curl -X DELETE http://localhost:5154/api/timelines/tl-deepseek-demo/share
 ```
 
 Vite proxies `/api` and `/health` to `http://localhost:5154`.
@@ -56,4 +65,4 @@ pnpm build:web
 
 ## Data notes
 
-SQLite is the phase 0–2 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication, share links, and JSON export remain deferred to later phases.
+SQLite is the phase 0–3 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication and visibility remain deferred to phase 4.

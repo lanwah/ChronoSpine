@@ -1,4 +1,11 @@
-import type { NodeInput, ProgressInput, Timeline, TimelineInput, TimelineListItem } from './types'
+import type {
+  NodeInput,
+  ProgressInput,
+  ShareLinkInfo,
+  Timeline,
+  TimelineInput,
+  TimelineListItem,
+} from './types'
 import { DEMO_TIMELINE_ID } from './types'
 
 async function readJson<T>(res: Response): Promise<T> {
@@ -50,6 +57,26 @@ export async function loadTimeline(id: string): Promise<Timeline> {
     res = await fetch(`/api/timelines/${id}`)
   }
   return readJson<Timeline>(res)
+}
+
+export async function loadSharedTimeline(token: string): Promise<Timeline> {
+  return readJson<Timeline>(await fetch(`/api/share/${encodeURIComponent(token)}`))
+}
+
+export async function getShareLink(timelineId: string): Promise<ShareLinkInfo | null> {
+  const res = await fetch(`/api/timelines/${timelineId}/share`)
+  if (res.status === 404) return null
+  return readJson<ShareLinkInfo>(res)
+}
+
+export async function createShareLink(timelineId: string): Promise<ShareLinkInfo> {
+  return readJson<ShareLinkInfo>(
+    await fetch(`/api/timelines/${timelineId}/share`, { method: 'POST' }),
+  )
+}
+
+export async function deleteShareLink(timelineId: string) {
+  return readJson(await fetch(`/api/timelines/${timelineId}/share`, { method: 'DELETE' }))
 }
 
 export async function createNode(timelineId: string, input: NodeInput) {

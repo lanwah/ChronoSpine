@@ -1,28 +1,28 @@
 # Analysis
 
-- 状态：**已确认（Q-201/Q-202/Q-203 = A；F2 关闭，跳过 F3，F5 进行中）**
-- 关联需求：requirements.md（RAW-201–208）
+- 状态：**已确认（Q-301/Q-302/Q-303 = A；F2 关闭，跳过 F3，F5 进行中）**
+- 关联需求：requirements.md（RAW-301–307）
 - 日期：2026-11-28
-- 来源：用户确认开阶段 2 Forge（选项 A）+ `plans/mvp-phases.md` §阶段 2
+- 来源：用户确认开阶段 3 Forge（选项 A）+ Q-301/302/303 = AAA
 
 ## 范围
 
 ### 目标
 
-本轮交付**多时间轴库 + 检索筛选闭环**（仍无 Docker / 无鉴权 / 无分享导出）：
+本轮交付**只读分享 + JSON 导出**（仍无 Docker / 无鉴权 / 无 visibility）：
 
-1. `Timeline` 补库页字段（封面展示、起止、时间戳）；列表带 `nodeCount`
-2. API：时间轴列表与元数据 CRUD；删轴级联；节点筛选查询（与 Q-203 对齐）
-3. Web `/`：库页卡片网格 + 新建/编辑/删除轴；进入 `/t/:id`
-4. Web `/t/:id`：补齐标签云与时间范围筛选（关键词/阶段已有），行为对齐 `design/timeline.html`
-5. 验收：新建空轴可录入；演示轴可搜索与按标签筛选
+1. `ShareLink` 表与迁移；删轴级联
+2. API：按轴创建/查询/吊销分享；按 token 只读读轴聚合
+3. Web `/s/:token`：只读时间轴页（banner + 无增删改入口），对齐 `design/share.html`
+4. Web `/t/:id`：分享管理（复制链接）+「导出 JSON」
+5. 验收：token 页不可编辑；编辑页可导出并分享
 
 ### 非目标
 
 | 说明 | 依据 |
 |------|------|
-| ShareLink、只读分享页、JSON/CSV 导出 | 阶段 3 |
-| 账号、visibility、owner | 阶段 4 |
+| 账号、visibility、owner | 阶段 4 / RAW-307 |
+| CSV 导出 | P1 |
 | 附件、拖拽改序 | 非 MVP |
 | 把 `design/` HTML 原样嵌入生产 | Forge 原则 |
 
@@ -30,40 +30,39 @@
 
 | ID | 推荐 | 理由 |
 |----|------|------|
-| Q-201 | **A** 渐变色对 `coverFrom`/`coverTo` | 与 `design/` 库页卡片一致；免图片存储 |
-| Q-202 | **A** 硬删级联 | MVP 无回收站；实现简单 |
-| Q-203 | **A** 客户端筛选为主 + 轻量 nodes 查询 API | 单轴节点量 MVP 可接受；API 满足「筛选 API」字面与后续扩展 |
-| 鉴权 | 不实现；全库时间轴同一池 | RAW-208 / 阶段 4 |
-| UI | 库页对齐 `design/index.html`；轴内筛选对齐 `design/timeline.html` | 关键决策 |
+| Q-301 | **A** 每轴一条有效链；POST 轮换；DELETE 吊销 | MVP 足够；避免多 token 列表 UI |
+| Q-302 | **A** 不过期；字段可空预留 | 减 UI；过期可阶段 4 与可见性一起加 |
+| Q-303 | **A** 客户端下载已加载数据 | 与 design 原型一致；无额外导出端点；单轴体量可接受 |
+| 鉴权 | 不实现；分享页靠「无编辑 UI」+ token 只读 API | RAW-307；阶段 4 再收紧写接口 |
+| UI | `/s/:token` 对齐 `design/share.html`；复用现有脊柱/详情只读能力 | 关键决策 |
 
 ## 架构要点
 
 ```text
 apps/api
-  Timeline += CoverFrom, CoverTo, RangeStart?, RangeEnd?, CreatedAt, UpdatedAt
-  GET    /api/timelines
-  POST   /api/timelines
-  PUT    /api/timelines/{id}
-  DELETE /api/timelines/{id}   → cascade
-  GET    /api/timelines/{id}/nodes?keyword&tag&phaseId&from&to   （Q-203=A）
+  ShareLink { Id, TimelineId (unique), Token (unique), ReadOnly=true, ExpiresAt?, CreatedAt }
+  POST   /api/timelines/{id}/share     → 创建或轮换，返回 { token, urlPath }
+  GET    /api/timelines/{id}/share     → 当前有效链接或 404
+  DELETE /api/timelines/{id}/share     → 吊销
+  GET    /api/share/{token}            → 只读 Timeline 聚合（同 GET /api/timelines/{id} 形状）
+
 apps/web
-  /        → LibraryPage（网格 + CRUD 对话框）
-  /t/:id   → TimelinePage（补 tag + dateRange 筛选）
+  /t/:id   → TimelinePage：分享面板 + 导出 JSON
+  /s/:token → TimelinePage(readOnly)：banner；隐藏新建/编辑/删除/分享管理
 ```
 
-- **列表 DTO**：`id/title/summary/cover*/range*/nodeCount/updatedAt`，不含全量 nodes。
-- **写元数据**：创建空轴即可；阶段可后续在轴页维护（本轮可不做 Phase CRUD UI，种子轴已有阶段）。
-- **updatedAt**：节点增删改时刷新所属轴 `updatedAt`（库页「更新」文案）。
-- **筛选**：客户端对已加载 nodes 过滤；可选调用 nodes 查询 API 做对照/测试。
+- **Token**：加密安全随机串（URL-safe）；不暴露内部 timelineId。
+- **导出 JSON**：`{ timeline, phases, nodes }`；`coverGradient = [coverFrom, coverTo]`。
+- **路由**：替换现有 `/s/:token` → `LibraryPage` 占位。
 
 ## 风险
 
 | 风险 | 缓解 |
 |------|------|
-| 无鉴权下误删演示轴 | 删前确认文案；种子可再 `POST /api/seed` 幂等恢复演示轴 |
-| 客户端筛选与「筛选 API」字面不一致 | Q-203=A 仍暴露查询端点；计划写清验收以 UI 闭环为准 |
-| Timeline 迁移字段 | 可空字段 + 默认渐变，避免破坏现有种子行 |
+| 无鉴权下任何人可对已知 timelineId 建分享/导出 | 接受为阶段 3 边界；阶段 4 加 owner |
+| 分享 token 泄露即可持续只读访问（无过期） | Q-302=A 明示；支持吊销/轮换（Q-301） |
+| 导出形状与 sample 细微差异 | 最小测断言关键键 |
 
 ## 关闸建议
 
-- 用户确认 Q-201/Q-202/Q-203（或默许推荐 A/A/A）→ 关 F2，**跳过 F3**（产品交互仍以 `design/` 为准）→ 以 [plan.md](plan.md) 进 F5。
+- ~~用户确认 Q-301/Q-302/Q-303~~ → 关 F2，**跳过 F3** → 以 [plan.md](plan.md) 进 F5。

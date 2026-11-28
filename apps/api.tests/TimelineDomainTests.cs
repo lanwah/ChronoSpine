@@ -35,6 +35,19 @@ public class TimelineDomainTests
         Assert.Equal("up", input.Direction);
     }
 
+    [Fact]
+    public void ShareLink_defaults_to_readonly_without_expiry()
+    {
+        var link = new ChronoSpine.Api.Data.ShareLink
+        {
+            TimelineId = "tl-1",
+            Token = "demo-token",
+        };
+        Assert.True(link.ReadOnly);
+        Assert.Null(link.ExpiresAt);
+        Assert.False(string.IsNullOrWhiteSpace(link.Id));
+    }
+
     static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

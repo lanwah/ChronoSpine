@@ -6,6 +6,7 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
     public DbSet<TimelinePhase> Phases => Set<TimelinePhase>();
     public DbSet<EventNode> Nodes => Set<EventNode>();
     public DbSet<ProgressItem> ProgressItems => Set<ProgressItem>();
+    public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -13,10 +14,14 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
         model.Entity<TimelinePhase>().HasKey(x => x.Id);
         model.Entity<EventNode>().HasKey(x => x.Id);
         model.Entity<ProgressItem>().HasKey(x => x.Id);
+        model.Entity<ShareLink>().HasKey(x => x.Id);
         model.Entity<Timeline>().HasMany(x => x.Phases).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.Nodes).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<Timeline>().HasMany(x => x.ShareLinks).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasMany(x => x.Progress).WithOne(x => x.Node).HasForeignKey(x => x.NodeId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasIndex(x => new { x.TimelineId, x.OccurredAt, x.SameDayOrder });
+        model.Entity<ShareLink>().HasIndex(x => x.Token).IsUnique();
+        model.Entity<ShareLink>().HasIndex(x => x.TimelineId).IsUnique();
     }
 }
 
@@ -33,6 +38,18 @@ public sealed class Timeline
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public List<TimelinePhase> Phases { get; set; } = [];
     public List<EventNode> Nodes { get; set; } = [];
+    public List<ShareLink> ShareLinks { get; set; } = [];
+}
+
+public sealed class ShareLink
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string Token { get; set; } = "";
+    public bool ReadOnly { get; set; } = true;
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
 public sealed class TimelinePhase

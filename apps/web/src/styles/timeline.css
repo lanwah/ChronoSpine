@@ -71,10 +71,16 @@
   color: var(--text-secondary);
 }
 
+/* Stack dates: sidebar (~280px) is too narrow for two zh-CN date inputs side-by-side. */
 .filter-stack .field-row-2 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 0.5rem;
+}
+
+.filter-stack .field-row-2 .input[type='date'] {
+  min-width: 0;
+  width: 100%;
 }
 
 .tag-cloud {

@@ -7,7 +7,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LibraryPage />} />
       <Route path="/t/:id" element={<TimelinePage />} />
-      <Route path="/s/:token" element={<LibraryPage />} />
+      <Route path="/s/:token" element={<TimelinePage readOnly />} />
     </Routes>
   )
 }

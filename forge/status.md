@@ -2,31 +2,32 @@
 
 - 项目：ChronoSpine
 - 当前阶段：F5_Implement
-- 阶段状态：CLOSED（目视验收通过）
+- 阶段状态：OPEN（实现齐，待目视验收）
 - 更新日期：2026-11-28
 - Forge Flow：1.0.2
-- 本轮范围：MVP 阶段 2 — 库页 + 筛选 + 多时间轴 CRUD（已关闸）
+- 本轮范围：MVP 阶段 3 — 只读分享 + JSON 导出
 
 ## 阻塞与未决
 
 | ID | D等级 | 摘要 | 状态 |
 |----|-------|------|------|
-| Q-201 | D1 | 库页封面：渐变色对 | **CONFIRMED A** |
-| Q-202 | D1 | 删轴硬删级联 | **CONFIRMED A** |
-| Q-203 | D1 | 客户端筛选 + 轻量 nodes API | **CONFIRMED A** |
-| RAW-011 | D2 | 鉴权 | 仍延期至阶段 4 |
+| Q-301 | D1 | 每轴一条有效分享链 / 轮换 / 吊销 | **CONFIRMED A** |
+| Q-302 | D1 | MVP 不过期（expiresAt 预留） | **CONFIRMED A** |
+| Q-303 | D1 | 客户端导出 JSON（对齐 design） | **CONFIRMED A** |
+| RAW-307 / RAW-011 | D2 | 鉴权 / visibility | 延期至阶段 4 |
 
 ## 跳过记录
 
 | 阶段 | 理由 | 影响与风险 |
 |------|------|------------|
-| F3_Demo | 产品主流程仍以 `design/` 为准（与阶段 0/1 相同） | 确认后跳过 F3 进 F5 |
+| F3_Demo | 产品主流程仍以 `design/share.html` 为准（与阶段 0–2 相同） | 确认后跳过 F3 进 F5 |
 
 ## 本轮补充
 
-- 2026-11-28 — 开阶段 2 Forge；Q-201/202/203 = A；F5 实现齐。
-- 2026-11-28 — 目视验收通过；阶段 2 关闸。
+- 2026-11-28 — 用户选 A 开阶段 3 Forge；写入 requirements / analysis / plan（TODO-301–306）。
+- 2026-11-28 — Q-301/302/303 = AAA；跳过 F3；进 F5。
+- 2026-11-28 — TODO-301–306 实现齐；单测通过；待目视验收关闸。
 
 ## 唯一下一步
 
-- 与用户确认是否开阶段 3 Forge 切片（只读分享 + JSON 导出，见 [plans/mvp-phases.md](../plans/mvp-phases.md)）。
+- 目视验收阶段 3（README：生成分享 → 只读打开 → 导出 JSON）后关闸。

@@ -75,6 +75,14 @@ export type TimelineInput = {
   rangeEnd: string | null
 }
 
+export type ShareLinkInfo = {
+  token: string
+  urlPath: string
+  readOnly: boolean
+  expiresAt?: string | null
+  createdAt: string
+}
+
 export type ViewMode = 'sidebar' | 'drill'
 
 export type NavFrame =

@@ -1,4 +1,5 @@
 using ChronoSpine.Api.Data;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -155,11 +156,53 @@ app.MapDelete("/api/timelines/{id}", async (string id, ChronoSpineDbContext db) 
 
 app.MapGet("/api/timelines/{id}", async (string id, ChronoSpineDbContext db) =>
 {
-    var t = await db.Timelines
-        .Include(x => x.Phases)
-        .Include(x => x.Nodes)
-        .ThenInclude(x => x.Progress)
-        .SingleOrDefaultAsync(x => x.Id == id);
+    var t = await LoadTimelineAggregateAsync(db, id);
+    return t is null ? Results.NotFound() : Results.Ok(ToTimelineDto(t));
+});
+
+app.MapGet("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+{
+    if (!await db.Timelines.AnyAsync(x => x.Id == id)) return Results.NotFound();
+    var link = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
+    return link is null ? Results.NotFound() : Results.Ok(ToShareDto(link));
+});
+
+app.MapPost("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+{
+    if (!await db.Timelines.AnyAsync(x => x.Id == id)) return Results.NotFound();
+
+    var existing = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
+    if (existing is not null) db.ShareLinks.Remove(existing);
+
+    var link = new ShareLink
+    {
+        TimelineId = id,
+        Token = NewShareToken(),
+        ReadOnly = true,
+        ExpiresAt = null,
+        CreatedAt = DateTime.UtcNow,
+    };
+    db.ShareLinks.Add(link);
+    await db.SaveChangesAsync();
+    return Results.Ok(ToShareDto(link));
+});
+
+app.MapDelete("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+{
+    var link = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
+    if (link is null) return Results.NotFound();
+    db.ShareLinks.Remove(link);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
+app.MapGet("/api/share/{token}", async (string token, ChronoSpineDbContext db) =>
+{
+    var link = await db.ShareLinks.SingleOrDefaultAsync(x => x.Token == token);
+    if (link is null) return Results.NotFound();
+    if (link.ExpiresAt is not null && link.ExpiresAt <= DateTime.UtcNow) return Results.NotFound();
+
+    var t = await LoadTimelineAggregateAsync(db, link.TimelineId);
     return t is null ? Results.NotFound() : Results.Ok(ToTimelineDto(t));
 });
 
@@ -301,6 +344,29 @@ static async Task TouchTimelineAsync(ChronoSpineDbContext db, string timelineId)
     var timeline = await db.Timelines.FindAsync(timelineId);
     if (timeline is not null) timeline.UpdatedAt = DateTime.UtcNow;
 }
+
+static Task<Timeline?> LoadTimelineAggregateAsync(ChronoSpineDbContext db, string id) =>
+    db.Timelines
+        .Include(x => x.Phases)
+        .Include(x => x.Nodes)
+        .ThenInclude(x => x.Progress)
+        .SingleOrDefaultAsync(x => x.Id == id);
+
+static string NewShareToken()
+{
+    Span<byte> bytes = stackalloc byte[24];
+    RandomNumberGenerator.Fill(bytes);
+    return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+}
+
+static object ToShareDto(ShareLink link) => new
+{
+    link.Token,
+    urlPath = $"/s/{link.Token}",
+    link.ReadOnly,
+    link.ExpiresAt,
+    link.CreatedAt,
+};
 
 static Timeline ApplyTimelineMeta(Timeline t, TimelineInput x)
 {

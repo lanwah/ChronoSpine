@@ -103,6 +103,39 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.ToTable("ProgressItems");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.ShareLink", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ReadOnly")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TimelineId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TimelineId")
+                        .IsUnique();
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("ShareLinks");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.Timeline", b =>
                 {
                     b.Property<string>("Id")
@@ -189,6 +222,17 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Node");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.ShareLink", b =>
+                {
+                    b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
+                        .WithMany("ShareLinks")
+                        .HasForeignKey("TimelineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Timeline");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.TimelinePhase", b =>
                 {
                     b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
@@ -210,6 +254,8 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Nodes");
 
                     b.Navigation("Phases");
+
+                    b.Navigation("ShareLinks");
                 });
 #pragma warning restore 612, 618
         }
