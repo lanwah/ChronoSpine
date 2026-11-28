@@ -10,6 +10,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 已建立 `plans/`、`design/` 目录；尚无应用代码与依赖清单。
 - `design/` 静态原型可交互（节点 CRUD、分钟级时间、此刻定位、节点小时间轴、**侧栏子轴/主轴下钻**双浏览模式）；入口 [design/index.html](design/index.html)。「此刻」按排序插入；阶段头正序段首、倒序段尾（镜像）；正/倒序全局作用于主轴、下钻子轴、侧栏子轴（RAW-014）。
 - 领域模型已对齐三层时间轴语义，见 [design/model/schema.md](design/model/schema.md)（`sameTopicEvents` + 嵌套 `ProgressItem`）。
+- 节点内部嵌套关系（事件源 / 同题 / 进展 / 最新进展）已写入需求 [docs/origin.md](docs/origin.md) §4.2.1。
 - [plans/mvp-phases.md](plans/mvp-phases.md) 已起草 SPA+API+PG 分阶段计划。
 - Forge Flow：本轮范围已确认 = **阶段 0 monorepo 骨架**（Q-001=A）；F1 已登记 RAW-001–014，待确认进入 F2。
 - 主轴下钻原型已按 RAW-012/013/014 对齐：同构节点行 + 可下钻标识 + 全局时间排序；**侧栏子轴**右侧小轴样式未改。
@@ -35,4 +36,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - MVP 清单同时覆盖账号、分享与导出，范围偏大；需分阶段验收，避免首版无法闭环。
 
 ## 下一步
-确认 Forge F1 采集完成并进入 F2 分析（[forge/status.md](forge/status.md)）；RAW-012/013/014 已登记且原型已对齐，可直接确认进入 F2。
+确认 Forge F1 采集完成并进入 F2 分析（[forge/status.md](forge/status.md)）；`origin.md` §4.2.1 与 RAW-012/013/014 已齐，可直接确认进入 F2。

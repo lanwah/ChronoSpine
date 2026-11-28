@@ -1,4 +1,5 @@
-# 启动 design/ 静态预览（ES module 需 HTTP，勿用 file://）
+# Start design/ static preview over HTTP (avoid file:// in Cursor browser).
+# Encoding: ASCII-safe strings so Windows PowerShell 5.x parses without UTF-8 BOM.
 $ErrorActionPreference = "Stop"
 $DesignRoot = Split-Path -Parent $PSScriptRoot
 $Port = 8765
@@ -26,4 +27,4 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
   exit $LASTEXITCODE
 }
 
-Write-Error "未找到 Python 或 Node/npx。请安装其一后重试。"
+Write-Error "Neither Python nor Node/npx found. Install one and retry."
