@@ -38,15 +38,15 @@ USER_ORIGINAL / RAW-014（2026-11-28）
 | ID | 摘要 | 分类 | 优先级 | 状态 | 来源 | 关联 Q |
 |----|------|------|--------|------|------|--------|
 | RAW-001 | Monorepo：`apps/web` + `apps/api`（或等价结构）可本地启动 | 功能 | P0 | CONFIRMED | USER_CONFIRMED_DECISION + plans/mvp-phases §0 | Q-001 |
-| RAW-002 | `docker-compose`（或等价）提供 PostgreSQL；可空库迁移 | 功能 | P0 | CONFIRMED | USER_CONFIRMED_DECISION + plans/mvp-phases §0 | Q-001 |
+| RAW-002 | 可空库迁移；**阶段 0–1 默认 SQLite**（文件库）；PostgreSQL 为后期升级目标（compose 可预留、阶段 0 不强制起 PG） | 功能 | P0 | CONFIRMED | Q-001 + **Q-005=A** 修订 | Q-001, Q-005 |
 | RAW-003 | 前端 SPA 壳：路由占位 `/`、`/t/:id`、`/s/:token` 可访问 | 功能 | P0 | CONFIRMED | plans/mvp-phases §0 | Q-001 |
 | RAW-004 | 后端 REST：健康检查 API（JSON） | 功能 | P0 | CONFIRMED | plans/mvp-phases §0 | Q-001 |
 | RAW-005 | 从 `design/css/tokens.css` 提炼主题（CSS 变量 / Tailwind theme） | 功能 | P0 | CONFIRMED | plans/mvp-phases §0 + 关键决策 UI | Q-001 |
 | RAW-006 | CI：lint + 单测占位可跑 | 非功能 | P0 | CONFIRMED | plans/mvp-phases §0 | Q-001 |
-| RAW-007 | 一键本地起前后端 + 空库（文档或脚本验收） | 非功能 | P0 | CONFIRMED | plans/mvp-phases §0 验收 | Q-001 |
-| RAW-008 | 前端框架具体选型（Vite+React 或 Vue 3） | 约束 | P0 | NEEDS_CLARIFICATION | plans/mvp-phases §0 建议 | — |
-| RAW-009 | 后端运行时/框架选型（Node Fastify/Nest 或 Go/Python） | 约束 | P0 | NEEDS_CLARIFICATION | plans/mvp-phases §0 建议 | — |
-| RAW-010 | 迁移/ORM 工具选型（Prisma / Drizzle / 其他） | 约束 | P0 | NEEDS_CLARIFICATION | plans/mvp-phases §0 建议 | — |
+| RAW-007 | 一键本地起前后端 + 空库（文档或脚本验收；**默认无 Docker 依赖**） | 非功能 | P0 | CONFIRMED | plans/mvp-phases §0 验收 + Q-005 | Q-001, Q-005 |
+| RAW-008 | 前端框架具体选型（Vite+React 或 Vue 3） | 约束 | P0 | CONFIRMED | USER_CONFIRMED_DECISION Q-002=A | Q-002 |
+| RAW-009 | 后端：ASP.NET Core Minimal APIs + C# | 约束 | P0 | CONFIRMED | USER_CONFIRMED_DECISION Q-003=A | Q-003 |
+| RAW-010 | ORM/迁移：EF Core；**阶段 0–1 用 SQLite provider**；避免绑死 SQLite 专有 SQL，便于后期升 PG（原 Q-004 Npgsql 改为升级路径） | 约束 | P0 | CONFIRMED | Q-004=A + **Q-005=A** | Q-004, Q-005 |
 | RAW-011 | 鉴权方案（JWT/session、邮箱密码）— **不在本轮阶段 0 验收内**；仅预留扩展位即可 | 约束 | P1 | DEFERRED | plans/mvp-phases §0 表 & §阶段 4 | — |
 | RAW-012 | 主轴下钻：主轴与子轴**样式与数据结构同构**——轴 = 节点集合，下钻仍是同形节点集合（仅数据不同）；**不在本轮阶段 0 验收内** | 功能/约束 | P0 | CONFIRMED | USER_ORIGINAL | — |
 | RAW-013 | 主轴下钻：可下钻节点须有**可感知区分/标识或提示**（双击进入子事件）；侧栏子轴模式不显示；**不在本轮阶段 0 验收内** | 功能/UX | P0 | CONFIRMED | USER_ORIGINAL | — |
@@ -101,9 +101,38 @@ USER_ORIGINAL / RAW-014（2026-11-28）
 - 用户回答：**A** — 阶段 0 monorepo 骨架（web + api + Postgres + design tokens）
 - 状态：已确认（`USER_CONFIRMED_DECISION`）
 
-### 已记录、本轮未提问（不影响 F1 登记出口）
+### 已记录、延期
 
 | 项 | D等级 | 说明 | 重审点 |
 |----|-------|------|--------|
-| RAW-008/009/010 技术栈三选细项 | D1 | 已有「SPA+API+PG」总路线；具体框架未定 | F2 分析出口前成组确认 |
 | RAW-011 鉴权 | D2 | 阶段 0 验收不含鉴权闭环 | 阶段 4 / 若骨架预留 auth 模块时 |
+
+### Q-002
+
+- D等级：D1
+- 关联：RAW-008
+- 用户回答：**A** — Vite + React + TypeScript
+- 状态：已确认（`USER_CONFIRMED_DECISION`）
+
+### Q-003
+
+- D等级：D1
+- 关联：RAW-009
+- 背景：用户询问是否可用 .NET；与 SPA+REST+PG 兼容
+- 用户回答：**A** — ASP.NET Core Minimal APIs + C#
+- 状态：已确认（`USER_CONFIRMED_DECISION`）
+
+### Q-004
+
+- D等级：D1
+- 关联：RAW-010
+- 用户回答：**A** — EF Core + 迁移（当时选项写 Npgsql；随后 **Q-005** 将默认引擎改为 SQLite）
+- 状态：已确认（`USER_CONFIRMED_DECISION`）；引擎以 Q-005 为准
+
+### Q-005
+
+- D等级：D1
+- 关联：RAW-002 / RAW-007 / RAW-010
+- 背景：用户询问阶段 0 是否可先 SQLite、数据多了再升 PostgreSQL
+- 用户回答：**A** — 阶段 0–1 先 SQLite；架构按可迁 PG 写；量大/多用户时再升 PostgreSQL（compose 可预留）
+- 状态：已确认（`USER_CONFIRMED_DECISION`）

@@ -1,1 +1,29 @@
-.vscode
+# Editor and operating-system files
+.vscode/
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.pnpm-store/
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal

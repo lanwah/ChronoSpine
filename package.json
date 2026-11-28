@@ -1,0 +1,15 @@
+{
+  "name": "chronospine",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev:web": "pnpm --dir apps/web dev",
+    "build:web": "pnpm --dir apps/web build",
+    "lint:web": "pnpm --dir apps/web lint",
+    "test:web": "pnpm --dir apps/web test:run",
+    "dev:api": "dotnet run --project apps/api/ChronoSpine.Api.csproj",
+    "test:api": "dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj",
+    "lint": "pnpm lint:web",
+    "test": "pnpm test:web && pnpm test:api"
+  }
+}

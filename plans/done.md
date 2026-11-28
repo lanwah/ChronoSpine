@@ -21,3 +21,9 @@
 - 2026-11-28 — 登记 RAW-013（可下钻节点标识/双击提示）；写入 `forge/requirements.md` 与关键决策
 - 2026-11-28 — 登记 RAW-014（时间正/倒序全局：主轴 / 下钻子轴 / 侧栏子轴）；原型与 [design/model/schema.md](../design/model/schema.md) 已对齐
 - 2026-11-28 — 将事件源/同题/进展/最新进展嵌套关系写入 [docs/origin.md](../docs/origin.md) §4.2.1
+- 2026-11-28 — 用户确认 F1→F2；写入阶段 0 分析草案 [forge/analysis.md](../forge/analysis.md)
+- 2026-11-28 — F2 技术栈确认：Vite+React+TS、ASP.NET Core Minimal APIs、EF Core（Q-002–004）
+- 2026-11-28 — Q-005：阶段 0–1 先 SQLite、后期升 PostgreSQL；修订 RAW-002/007/010 与 [forge/analysis.md](../forge/analysis.md)
+- 2026-11-28 — 技术栈细项拍板完成（Q-002–005）；待办中「确定技术栈」关闭，余「搭骨架」
+- 2026-11-28 — 确认 F2 分析；跳过 F3；写入 F4 计划草案 [forge/plan.md](../forge/plan.md)（TODO-001–008）
+- 2026-11-28 — 完成阶段 0 monorepo 骨架：React/Vite 三路由、Minimal API health、EF Core + SQLite 基线迁移、设计 tokens 主题、CI/占位测试与 Windows API 启动脚本（见 [forge/plan.md](../forge/plan.md)）。
