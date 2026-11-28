@@ -1,4 +1,6 @@
 import type {
+  AuthResponse,
+  AuthUser,
   NodeInput,
   ProgressInput,
   ShareLinkInfo,
@@ -7,6 +9,21 @@ import type {
   TimelineListItem,
 } from './types'
 import { DEMO_TIMELINE_ID } from './types'
+
+const TOKEN_KEY = 'chronospine.auth.token'
+
+let authToken: string | null = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null
+
+export function getAuthToken() {
+  return authToken
+}
+
+export function setAuthToken(token: string | null) {
+  authToken = token
+  if (typeof localStorage === 'undefined') return
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
 
 async function readJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -17,18 +34,50 @@ async function readJson<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>
 }
 
+export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers)
+  if (authToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${authToken}`)
+  }
+  return fetch(input, { ...init, headers })
+}
+
+export async function register(email: string, password: string, displayName?: string) {
+  return readJson<AuthResponse>(
+    await apiFetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, displayName }),
+    }),
+  )
+}
+
+export async function login(email: string, password: string) {
+  return readJson<AuthResponse>(
+    await apiFetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    }),
+  )
+}
+
+export async function fetchMe(): Promise<AuthUser> {
+  return readJson<AuthUser>(await apiFetch('/api/me'))
+}
+
 export async function listTimelines(): Promise<TimelineListItem[]> {
-  let rows = await readJson<TimelineListItem[]>(await fetch('/api/timelines'))
+  let rows = await readJson<TimelineListItem[]>(await apiFetch('/api/timelines'))
   if (rows.length === 0) {
-    await fetch('/api/seed', { method: 'POST' })
-    rows = await readJson<TimelineListItem[]>(await fetch('/api/timelines'))
+    await apiFetch('/api/seed', { method: 'POST' })
+    rows = await readJson<TimelineListItem[]>(await apiFetch('/api/timelines'))
   }
   return rows
 }
 
 export async function createTimeline(input: TimelineInput) {
   return readJson<TimelineListItem>(
-    await fetch('/api/timelines', {
+    await apiFetch('/api/timelines', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -38,7 +87,7 @@ export async function createTimeline(input: TimelineInput) {
 
 export async function updateTimeline(id: string, input: TimelineInput) {
   return readJson<TimelineListItem>(
-    await fetch(`/api/timelines/${id}`, {
+    await apiFetch(`/api/timelines/${id}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -47,14 +96,14 @@ export async function updateTimeline(id: string, input: TimelineInput) {
 }
 
 export async function deleteTimeline(id: string) {
-  return readJson(await fetch(`/api/timelines/${id}`, { method: 'DELETE' }))
+  return readJson(await apiFetch(`/api/timelines/${id}`, { method: 'DELETE' }))
 }
 
 export async function loadTimeline(id: string): Promise<Timeline> {
-  let res = await fetch(`/api/timelines/${id}`)
+  let res = await apiFetch(`/api/timelines/${id}`)
   if (res.status === 404 && id === DEMO_TIMELINE_ID) {
-    await fetch('/api/seed', { method: 'POST' })
-    res = await fetch(`/api/timelines/${id}`)
+    await apiFetch('/api/seed', { method: 'POST' })
+    res = await apiFetch(`/api/timelines/${id}`)
   }
   return readJson<Timeline>(res)
 }
@@ -64,24 +113,24 @@ export async function loadSharedTimeline(token: string): Promise<Timeline> {
 }
 
 export async function getShareLink(timelineId: string): Promise<ShareLinkInfo | null> {
-  const res = await fetch(`/api/timelines/${timelineId}/share`)
+  const res = await apiFetch(`/api/timelines/${timelineId}/share`)
   if (res.status === 404) return null
   return readJson<ShareLinkInfo>(res)
 }
 
 export async function createShareLink(timelineId: string): Promise<ShareLinkInfo> {
   return readJson<ShareLinkInfo>(
-    await fetch(`/api/timelines/${timelineId}/share`, { method: 'POST' }),
+    await apiFetch(`/api/timelines/${timelineId}/share`, { method: 'POST' }),
   )
 }
 
 export async function deleteShareLink(timelineId: string) {
-  return readJson(await fetch(`/api/timelines/${timelineId}/share`, { method: 'DELETE' }))
+  return readJson(await apiFetch(`/api/timelines/${timelineId}/share`, { method: 'DELETE' }))
 }
 
 export async function createNode(timelineId: string, input: NodeInput) {
   return readJson(
-    await fetch(`/api/timelines/${timelineId}/nodes`, {
+    await apiFetch(`/api/timelines/${timelineId}/nodes`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -91,7 +140,7 @@ export async function createNode(timelineId: string, input: NodeInput) {
 
 export async function updateNode(id: string, input: NodeInput) {
   return readJson(
-    await fetch(`/api/nodes/${id}`, {
+    await apiFetch(`/api/nodes/${id}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -100,12 +149,12 @@ export async function updateNode(id: string, input: NodeInput) {
 }
 
 export async function deleteNode(id: string) {
-  return readJson(await fetch(`/api/nodes/${id}`, { method: 'DELETE' }))
+  return readJson(await apiFetch(`/api/nodes/${id}`, { method: 'DELETE' }))
 }
 
 export async function reorderNode(id: string, direction: 'up' | 'down') {
   return readJson(
-    await fetch(`/api/nodes/${id}/reorder`, {
+    await apiFetch(`/api/nodes/${id}/reorder`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ direction }),
@@ -115,7 +164,7 @@ export async function reorderNode(id: string, direction: 'up' | 'down') {
 
 export async function createProgress(nodeId: string, input: ProgressInput) {
   return readJson(
-    await fetch(`/api/nodes/${nodeId}/progress`, {
+    await apiFetch(`/api/nodes/${nodeId}/progress`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -125,7 +174,7 @@ export async function createProgress(nodeId: string, input: ProgressInput) {
 
 export async function updateProgress(id: string, input: ProgressInput) {
   return readJson(
-    await fetch(`/api/progress/${id}`, {
+    await apiFetch(`/api/progress/${id}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -134,5 +183,5 @@ export async function updateProgress(id: string, input: ProgressInput) {
 }
 
 export async function deleteProgress(id: string) {
-  return readJson(await fetch(`/api/progress/${id}`, { method: 'DELETE' }))
+  return readJson(await apiFetch(`/api/progress/${id}`, { method: 'DELETE' }))
 }

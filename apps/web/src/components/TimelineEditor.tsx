@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { TimelineInput, TimelineListItem } from '../lib/types'
-import { DEFAULT_COVER_FROM, DEFAULT_COVER_TO } from '../lib/types'
+import type { TimelineInput, TimelineListItem, Visibility } from '../lib/types'
+import { DEFAULT_COVER_FROM, DEFAULT_COVER_TO, VISIBILITY_LABELS } from '../lib/types'
 
 type Props = {
   mode: 'create' | 'edit'
@@ -23,6 +23,7 @@ export function TimelineEditor({ mode, item, onCancel, onSave, onDelete }: Props
   const [coverTo, setCoverTo] = useState(item?.coverTo ?? DEFAULT_COVER_TO)
   const [rangeStart, setRangeStart] = useState(toDateInput(item?.rangeStart))
   const [rangeEnd, setRangeEnd] = useState(toDateInput(item?.rangeEnd))
+  const [visibility, setVisibility] = useState<Visibility>(item?.visibility ?? 'private')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -51,6 +52,7 @@ export function TimelineEditor({ mode, item, onCancel, onSave, onDelete }: Props
         coverTo: coverTo.trim() || DEFAULT_COVER_TO,
         rangeStart: rangeStart || null,
         rangeEnd: rangeEnd || null,
+        visibility,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存失败')
@@ -162,6 +164,23 @@ export function TimelineEditor({ mode, item, onCancel, onSave, onDelete }: Props
                 disabled={busy}
               />
             </div>
+          </div>
+          <div className="field">
+            <label htmlFor="tl-visibility">可见性</label>
+            <select
+              id="tl-visibility"
+              className="select"
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value as Visibility)}
+              disabled={busy}
+            >
+              {(Object.keys(VISIBILITY_LABELS) as Visibility[]).map((key) => (
+                <option key={key} value={key}>
+                  {VISIBILITY_LABELS[key]}
+                </option>
+              ))}
+            </select>
+            <p className="field-hint">本轮库页仅展示「我的」轴；陌生人请用分享链接只读访问。公开目录后续再做。</p>
           </div>
           {error ? <p className="form-error">{error}</p> : null}
         </div>

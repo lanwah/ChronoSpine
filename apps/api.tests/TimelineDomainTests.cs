@@ -22,10 +22,26 @@ public class TimelineDomainTests
     [Fact]
     public void Timeline_input_requires_title_shape()
     {
-        var input = new TimelineInput("产品里程碑", "简介", "#0d9488", "#1e3a5f", new DateOnly(2024, 1, 1), null);
+        var input = new TimelineInput("产品里程碑", "简介", "#0d9488", "#1e3a5f", new DateOnly(2024, 1, 1), null, "private");
         Assert.Equal("产品里程碑", input.Title);
         Assert.Equal(new DateOnly(2024, 1, 1), input.RangeStart);
         Assert.Null(input.RangeEnd);
+        Assert.Equal("private", input.Visibility);
+    }
+
+    [Fact]
+    public void User_defaults_have_id_and_empty_email()
+    {
+        var user = new ChronoSpine.Api.Data.User();
+        Assert.False(string.IsNullOrWhiteSpace(user.Id));
+        Assert.Equal("", user.Email);
+    }
+
+    [Fact]
+    public void Timeline_defaults_to_private_visibility()
+    {
+        var timeline = new ChronoSpine.Api.Data.Timeline();
+        Assert.Equal("private", timeline.Visibility);
     }
 
     [Fact]

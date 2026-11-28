@@ -4,7 +4,8 @@
 @import './styles/pages.css';
 @import './styles/timeline.css';
 
-/* React dialog uses the `open` attribute instead of showModal() */
+/* showModal() sets [open]; keep column so header / body / footer stack */
 .modal-dialog[open] {
   display: flex;
+  flex-direction: column;
 }

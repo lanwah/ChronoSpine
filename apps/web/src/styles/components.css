@@ -47,6 +47,15 @@
   gap: 0.75rem;
 }
 
+.nav-user {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -137,12 +146,15 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.45rem;
+  min-width: 0;
 }
 
 .field label {
+  display: block;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  line-height: 1.3;
+  color: var(--text-secondary);
 }
 
 .input,
@@ -193,7 +205,8 @@
   backdrop-filter: blur(4px);
 }
 
-.modal-dialog form {
+.modal-dialog form,
+.modal-dialog .modal-body {
   padding: 1.25rem 1.35rem 1.35rem;
   overflow-x: hidden;
   overflow-y: auto;
@@ -206,8 +219,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   padding: 1rem 1.35rem;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -219,6 +234,18 @@
   display: grid;
   gap: 0.85rem;
   min-width: 0;
+}
+
+.modal-grid > .meta {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.share-url-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  word-break: break-all;
 }
 
 .modal-grid .field-row-2 {
@@ -243,6 +270,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
@@ -251,7 +279,9 @@
 
 .modal-footer .btn-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  margin-left: auto;
 }
 
 .form-error {

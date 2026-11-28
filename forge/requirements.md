@@ -4,65 +4,70 @@
 
 ```text
 USER_ORIGINAL（2026-11-28）
-继续推进 → 选 A：开阶段 3 Forge 切片（只读分享链接 + JSON 导出）
-→ 确认 Q-301/302/303 = AAA
+继续下个阶段 → 开阶段 4 Forge 切片（账号与可见性）
+→ 确认 Q-401/402/403 = AAA
 ```
 
 ```text
 USER_ORIGINAL（既有材料，本轮纳入范围引用）
-— plans/mvp-phases.md §阶段 3：ShareLink 只读 token；/s/:token 对齐 design/share.html；导出 JSON（同 sample-timeline.json）；CSV=P1
-— docs/origin.md §4.4 分享/导出；§5 数据导出 JSON/CSV；§8 分享链接 + JSON 导出
-— design/share.html：只读 banner + 复用时间轴视图（readOnly）；design/js/export-json.js 浏览器下载
-— design/model/schema.md：ShareLink { token, readOnly, expiresAt? }
-— 技术栈沿用：Vite+React+TS / ASP.NET Minimal APIs / EF Core + SQLite；鉴权仍属阶段 4
+— plans/mvp-phases.md §阶段 4：注册/登录；Timeline.visibility = private|public|unlisted；公开轴可选入目录（MVP 可仅 unlisted 链接分享）；验收：私有轴他人不可见；分享 token 仅只读
+— docs/origin.md §4.5：用户注册/登录；时间轴公开/私有；团队协作后续
+— design/model/schema.md：User { email, displayName }；Timeline.ownerId、visibility
+— 阶段 3 已交付 ShareLink /s/:token 与 JSON 导出；写接口仍无鉴权（RAW-307 延期至本轮）
+— 技术栈沿用：Vite+React+TS / ASP.NET Minimal APIs / EF Core + SQLite
 ```
 
 ## 条目
 
 | ID | 摘要 | 分类 | 优先级 | 状态 | 来源 | 关联 Q |
 |----|------|------|--------|------|------|--------|
-| RAW-301 | EF：`ShareLink`（`timelineId`、`token` 唯一、`readOnly=true`、`expiresAt` 可空、`createdAt`）；删轴级联删链接 | 功能 | P0 | CONFIRMED | schema + mvp-phases §3 | Q-301、Q-302 |
-| RAW-302 | REST：生成/查询/吊销分享 — `POST/GET/DELETE /api/timelines/{id}/share`；`GET /api/share/{token}` 只读聚合 | 功能 | P0 | CONFIRMED | mvp-phases §3 | Q-301 |
-| RAW-303 | Web `/s/:token`：对齐 `design/share.html`（只读 banner、无编辑入口）；无效/过期 token 明确错误 | 功能 | P0 | CONFIRMED | design/share.html | Q-302 |
-| RAW-304 | Web `/t/:id`：可创建/复制/吊销分享链接；展示 `/s/{token}` 可复制 URL | 功能 | P0 | CONFIRMED | mvp-phases §3 | Q-301 |
-| RAW-305 | Web `/t/:id`：工具栏「导出 JSON」客户端下载；结构对齐 `sample-timeline.json`；CSV 本轮不做 | 功能 | P0 | CONFIRMED | export-json.js + origin §5 | Q-303 |
-| RAW-306 | 验收：持 token 打开只读页不可编辑；编辑页可导出 JSON 并生成可用分享链接 | 验收 | P0 | CONFIRMED | mvp-phases §3 验收 | — |
-| RAW-307 | 注册登录、`visibility`、owner 权限 — **本轮不做**；「未登录只读」= 分享页无编辑 UI + 写 API 不接受 token | 约束 | P0 | DEFERRED | mvp-phases §4 | — |
+| RAW-401 | EF：`User`（email 唯一、passwordHash、displayName、createdAt）；`Timeline.ownerId` FK、`visibility` 枚举 | 功能 | P0 | CONFIRMED | schema + mvp-phases §4 | Q-401、Q-403 |
+| RAW-402 | REST 鉴权：注册 / 登录 / 当前用户；受保护写接口校验 owner | 功能 | P0 | CONFIRMED | origin §4.5 | Q-401 |
+| RAW-403 | 可见性规则：三态入库；库页仅「我的」；本轮无公开目录；写操作仅 owner | 功能 | P0 | CONFIRMED | mvp-phases §4 | Q-402 |
+| RAW-404 | 收紧既有写 API：无登录 → 401；非 owner → 403；列表/读按「我的」过滤 | 功能 | P0 | CONFIRMED | 阶段 3 风险闭环 | Q-402 |
+| RAW-405 | Web：注册/登录页与会话态；库页/编辑页在未登录时引导登录；退出 | 功能 | P0 | CONFIRMED | mvp-phases §4 | Q-401 |
+| RAW-406 | Web：创建/编辑轴可选 `visibility`；库页仅展示当前用户可见集合 | 功能 | P0 | CONFIRMED | schema | Q-402 |
+| RAW-407 | 分享：`GET /api/share/{token}` 仍匿名只读；创建/吊销分享仅 owner | 功能 | P0 | CONFIRMED | 阶段 3 + 验收 | — |
+| RAW-408 | 验收：私有轴他人不可见/不可写；分享 token 只读；owner 可改可见性 | 验收 | P0 | CONFIRMED | mvp-phases §4 验收 | — |
+| RAW-409 | 团队协编、OAuth、邮箱验证、公开发现目录 — **本轮不做** | 约束 | P0 | DEFERRED | origin §4.5 / 非 MVP | Q-402 |
 
 ### 本轮明确非目标（切片边界）
 
 | 说明 | 来源 |
 |------|------|
-| 注册登录、visibility、公开目录 | 阶段 4 |
-| CSV 导出 | mvp-phases §3 P1 / 非 MVP 排队 |
-| 附件上传、拖拽改序、横向主视图、AI 抓事件 | origin §6 / 非 MVP |
-| 把 `design/` HTML 拷进生产冒充实现 | Forge 原则 |
+| 团队协作 / 多成员权限 | origin §4.5 后续 |
+| OAuth / 第三方登录 / 邮箱验证码 | MVP 简化 |
+| 公开发现目录 | Q-402=A |
+| 升 PostgreSQL | 长期目标，另排 |
+| CSV、附件、拖拽改序、横向主视图 | 非 MVP |
+| 把 `design/` HTML 拷进生产 | Forge 原则 |
 
 ## 澄清笔记
 
-### Q-301 — 每轴分享链接生命周期
+### Q-401 — 鉴权载体（SPA）
 
 - D等级：D1
 - 选项（推荐 A）：
-  - **A（推荐）**：每轴至多一条有效链接；`POST` 创建或轮换（新 token 使旧链失效）；`DELETE` 吊销
-  - B：允许多条并存（列表管理）；本轮需列表 UI
+  - **A（推荐）**：自定义 `User` + **JWT Bearer**（登录发 token；Web `Authorization` 头；本地存 access token）；密码用 ASP.NET `PasswordHasher`
+  - B：Cookie Session（`AddAuthentication` cookie + SPA `credentials: 'include'`）
   - C：其他（用户说明）
 - 状态：**CONFIRMED A**（2026-11-28）
 
-### Q-302 — 过期时间
+### Q-402 — 可见性 MVP 范围
 
 - D等级：D1
 - 选项（推荐 A）：
-  - **A（推荐）**：MVP 不过期（`expiresAt` 恒空）；字段预留但不暴露 UI
-  - B：创建时可选自选过期（如 7/30 天或自定义）；过期后 `GET /api/share/{token}` → 410/404
-  - C：其他（用户说明）
+  - **A（推荐）**：三态 `private|public|unlisted` 入库；库页**只列「我的」轴**；`public` 本轮**不做公开目录**（对非 owner 与 private 一样不可发现，仅语义/字段预留；陌生人仍靠分享 token）
+  - B：仅 `private|unlisted` 两态；不做 `public` 枚举
+  - C：三态 + 简易公开目录（未登录可浏览全部 `public` 列表与只读打开，不经分享 token）
+  - D：其他（用户说明）
 - 状态：**CONFIRMED A**（2026-11-28）
 
-### Q-303 — JSON 导出落点
+### Q-403 — 既有无主数据迁移
 
 - D等级：D1
 - 选项（推荐 A）：
-  - **A（推荐）**：编辑页客户端组装已加载聚合数据并下载（对齐 `design/js/export-json.js`）；形状兼容 `sample-timeline.json`（`coverFrom`/`coverTo` → `coverGradient`；`visibility` 可省略或占位）
-  - B：服务端 `GET /api/timelines/{id}/export` 返回同形 JSON；Web 只触发下载
+  - **A（推荐）**：迁移增加 `OwnerId`/`Visibility`；提供种子用户（如 `demo@chronospine.local`）并把现有轴（含演示轴）挂到该用户；开发库可文档说明「删库重迁」备选
+  - B：不兼容迁移；阶段 4 要求清空/重建 SQLite；README 写明
   - C：其他（用户说明）
 - 状态：**CONFIRMED A**（2026-11-28）

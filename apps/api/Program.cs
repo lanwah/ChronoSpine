@@ -1,11 +1,44 @@
-using ChronoSpine.Api.Data;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using ChronoSpine.Api.Auth;
+using ChronoSpine.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<ChronoSpineDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ChronoSpine")));
+
+var jwtSection = builder.Configuration.GetSection("Jwt");
+var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32)
+    throw new InvalidOperationException("Jwt:Key must be configured and at least 32 characters.");
+builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddSingleton<JwtTokenIssuer>();
+builder.Services.AddSingleton<PasswordHasher<User>>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            NameClaimType = ClaimTypes.NameIdentifier,
+        };
+    });
+builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
@@ -18,15 +51,71 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ChronoSpineDbContext>();
     await db.Database.MigrateAsync();
+    await DemoUserBootstrap.EnsureDemoUserAndOrphansAsync(db);
 }
 
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(HealthResponse.Healthy));
 app.MapGet("/api/health", () => Results.Ok(HealthResponse.Healthy));
 
-app.MapPost("/api/seed", async (ChronoSpineDbContext db) =>
+app.MapPost("/api/auth/register", async (
+    RegisterInput input,
+    ChronoSpineDbContext db,
+    PasswordHasher<User> hasher,
+    JwtTokenIssuer tokens) =>
 {
+    var email = NormalizeEmail(input.Email);
+    if (email is null) return Results.BadRequest(new { error = "email is required" });
+    if (string.IsNullOrWhiteSpace(input.Password) || input.Password.Length < 6)
+        return Results.BadRequest(new { error = "password must be at least 6 characters" });
+    if (await db.Users.AnyAsync(x => x.Email == email))
+        return Results.Conflict(new { error = "email already registered" });
+
+    var user = new User
+    {
+        Email = email,
+        DisplayName = string.IsNullOrWhiteSpace(input.DisplayName) ? email.Split('@')[0] : input.DisplayName.Trim(),
+        CreatedAt = DateTime.UtcNow,
+    };
+    user.PasswordHash = hasher.HashPassword(user, input.Password);
+    db.Users.Add(user);
+    await db.SaveChangesAsync();
+    return Results.Created("/api/me", AuthResponse(tokens, user));
+});
+
+app.MapPost("/api/auth/login", async (
+    LoginInput input,
+    ChronoSpineDbContext db,
+    PasswordHasher<User> hasher,
+    JwtTokenIssuer tokens) =>
+{
+    var email = NormalizeEmail(input.Email);
+    if (email is null || string.IsNullOrWhiteSpace(input.Password))
+        return Results.Unauthorized();
+
+    var user = await db.Users.SingleOrDefaultAsync(x => x.Email == email);
+    if (user is null) return Results.Unauthorized();
+    var result = hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password);
+    if (result == PasswordVerificationResult.Failed) return Results.Unauthorized();
+    return Results.Ok(AuthResponse(tokens, user));
+});
+
+app.MapGet("/api/me", async (ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
+    var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId);
+    return user is null ? Results.Unauthorized() : Results.Ok(ToUserDto(user));
+}).RequireAuthorization();
+
+app.MapPost("/api/seed", async (ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
+
     if (await db.Timelines.AnyAsync(x => x.Id == "tl-deepseek-demo"))
         return Results.Ok(new { seeded = false, id = "tl-deepseek-demo" });
 
@@ -47,13 +136,19 @@ app.MapPost("/api/seed", async (ChronoSpineDbContext db) =>
     var now = DateTime.UtcNow;
     var coverFrom = seed.Timeline.CoverGradient is { Length: > 0 } ? seed.Timeline.CoverGradient[0] : "#0d9488";
     var coverTo = seed.Timeline.CoverGradient is { Length: > 1 } ? seed.Timeline.CoverGradient[1] : "#1e3a5f";
+    var ownerId = AuthConstants.DemoUserId;
+    if (!await db.Users.AnyAsync(x => x.Id == ownerId))
+        ownerId = userId;
+
     var timeline = new Timeline
     {
         Id = seed.Timeline.Id,
+        OwnerId = ownerId,
         Title = seed.Timeline.Title,
         Summary = seed.Timeline.Summary,
         CoverFrom = coverFrom,
         CoverTo = coverTo,
+        Visibility = "private",
         RangeStart = ParseDateOnly(seed.Timeline.RangeStart),
         RangeEnd = ParseDateOnly(seed.Timeline.RangeEnd),
         CreatedAt = now,
@@ -96,11 +191,15 @@ app.MapPost("/api/seed", async (ChronoSpineDbContext db) =>
     db.Timelines.Add(timeline);
     await db.SaveChangesAsync();
     return Results.Created($"/api/timelines/{timeline.Id}", new { seeded = true, id = timeline.Id });
-});
+}).RequireAuthorization();
 
-app.MapGet("/api/timelines", async (ChronoSpineDbContext db) =>
+app.MapGet("/api/timelines", async (ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
+
     var rows = await db.Timelines
+        .Where(x => x.OwnerId == userId)
         .OrderByDescending(x => x.UpdatedAt)
         .Select(x => new
         {
@@ -111,30 +210,42 @@ app.MapGet("/api/timelines", async (ChronoSpineDbContext db) =>
             x.CoverTo,
             x.RangeStart,
             x.RangeEnd,
+            x.Visibility,
+            x.OwnerId,
             x.CreatedAt,
             x.UpdatedAt,
             NodeCount = x.Nodes.Count,
         })
         .ToListAsync();
     return Results.Ok(rows);
-});
+}).RequireAuthorization();
 
-app.MapPost("/api/timelines", async (TimelineInput input, ChronoSpineDbContext db) =>
+app.MapPost("/api/timelines", async (TimelineInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(input.Title))
         return Results.BadRequest(new { error = "title is required" });
 
     var now = DateTime.UtcNow;
-    var timeline = ApplyTimelineMeta(new Timeline { CreatedAt = now, UpdatedAt = now }, input);
+    var timeline = ApplyTimelineMeta(new Timeline
+    {
+        OwnerId = userId,
+        CreatedAt = now,
+        UpdatedAt = now,
+    }, input);
     db.Timelines.Add(timeline);
     await db.SaveChangesAsync();
     return Results.Created($"/api/timelines/{timeline.Id}", ToTimelineListDto(timeline, 0));
-});
+}).RequireAuthorization();
 
-app.MapPut("/api/timelines/{id}", async (string id, TimelineInput input, ChronoSpineDbContext db) =>
+app.MapPut("/api/timelines/{id}", async (string id, TimelineInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
     var timeline = await db.Timelines.SingleOrDefaultAsync(x => x.Id == id);
     if (timeline is null) return Results.NotFound();
+    if (timeline.OwnerId != userId) return Results.Forbid();
     if (string.IsNullOrWhiteSpace(input.Title))
         return Results.BadRequest(new { error = "title is required" });
 
@@ -143,33 +254,41 @@ app.MapPut("/api/timelines/{id}", async (string id, TimelineInput input, ChronoS
     await db.SaveChangesAsync();
     var nodeCount = await db.Nodes.CountAsync(x => x.TimelineId == id);
     return Results.Ok(ToTimelineListDto(timeline, nodeCount));
-});
+}).RequireAuthorization();
 
-app.MapDelete("/api/timelines/{id}", async (string id, ChronoSpineDbContext db) =>
+app.MapDelete("/api/timelines/{id}", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
     var timeline = await db.Timelines.SingleOrDefaultAsync(x => x.Id == id);
     if (timeline is null) return Results.NotFound();
+    if (timeline.OwnerId != userId) return Results.Forbid();
     db.Timelines.Remove(timeline);
     await db.SaveChangesAsync();
     return Results.NoContent();
-});
+}).RequireAuthorization();
 
-app.MapGet("/api/timelines/{id}", async (string id, ChronoSpineDbContext db) =>
+app.MapGet("/api/timelines/{id}", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
     var t = await LoadTimelineAggregateAsync(db, id);
-    return t is null ? Results.NotFound() : Results.Ok(ToTimelineDto(t));
-});
+    if (t is null || t.OwnerId != userId) return Results.NotFound();
+    return Results.Ok(ToTimelineDto(t));
+}).RequireAuthorization();
 
-app.MapGet("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+app.MapGet("/api/timelines/{id}/share", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
-    if (!await db.Timelines.AnyAsync(x => x.Id == id)) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
     var link = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
     return link is null ? Results.NotFound() : Results.Ok(ToShareDto(link));
-});
+}).RequireAuthorization();
 
-app.MapPost("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+app.MapPost("/api/timelines/{id}/share", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
-    if (!await db.Timelines.AnyAsync(x => x.Id == id)) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
 
     var existing = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
     if (existing is not null) db.ShareLinks.Remove(existing);
@@ -185,16 +304,18 @@ app.MapPost("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext 
     db.ShareLinks.Add(link);
     await db.SaveChangesAsync();
     return Results.Ok(ToShareDto(link));
-});
+}).RequireAuthorization();
 
-app.MapDelete("/api/timelines/{id}/share", async (string id, ChronoSpineDbContext db) =>
+app.MapDelete("/api/timelines/{id}/share", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
     var link = await db.ShareLinks.SingleOrDefaultAsync(x => x.TimelineId == id);
     if (link is null) return Results.NotFound();
     db.ShareLinks.Remove(link);
     await db.SaveChangesAsync();
     return Results.NoContent();
-});
+}).RequireAuthorization();
 
 app.MapGet("/api/share/{token}", async (string token, ChronoSpineDbContext db) =>
 {
@@ -213,9 +334,11 @@ app.MapGet("/api/timelines/{id}/nodes", async (
     string? phaseId,
     DateTime? from,
     DateTime? to,
+    ClaimsPrincipal principal,
     ChronoSpineDbContext db) =>
 {
-    if (!await db.Timelines.AnyAsync(x => x.Id == id)) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
 
     var q = db.Nodes.Include(x => x.Progress).Where(x => x.TimelineId == id);
     if (!string.IsNullOrWhiteSpace(phaseId)) q = q.Where(x => x.PhaseId == phaseId);
@@ -248,44 +371,54 @@ app.MapGet("/api/timelines/{id}/nodes", async (
     }
 
     return Results.Ok(filtered.Select(ToNodeDto));
-});
+}).RequireAuthorization();
 
-app.MapPost("/api/timelines/{timelineId}/nodes", async (string timelineId, NodeInput input, ChronoSpineDbContext db) =>
+app.MapPost("/api/timelines/{timelineId}/nodes", async (
+    string timelineId,
+    NodeInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
 {
-    var timeline = await db.Timelines.SingleOrDefaultAsync(x => x.Id == timelineId);
-    if (timeline is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, timelineId);
+    if (access.Error is not null) return access.Error;
     var node = ApplyNode(new EventNode { TimelineId = timelineId }, input);
     db.Nodes.Add(node);
-    timeline.UpdatedAt = DateTime.UtcNow;
+    access.Timeline!.UpdatedAt = DateTime.UtcNow;
     await db.SaveChangesAsync();
     return Results.Created($"/api/nodes/{node.Id}", ToNodeDto(node));
-});
+}).RequireAuthorization();
 
-app.MapPut("/api/nodes/{id}", async (string id, NodeInput input, ChronoSpineDbContext db) =>
+app.MapPut("/api/nodes/{id}", async (string id, NodeInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var node = await db.Nodes.Include(x => x.Progress).SingleOrDefaultAsync(x => x.Id == id);
     if (node is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, node.TimelineId);
+    if (access.Error is not null) return access.Error;
     ApplyNode(node, input);
     await TouchTimelineAsync(db, node.TimelineId);
     await db.SaveChangesAsync();
     return Results.Ok(ToNodeDto(node));
-});
+}).RequireAuthorization();
 
-app.MapDelete("/api/nodes/{id}", async (string id, ChronoSpineDbContext db) =>
+app.MapDelete("/api/nodes/{id}", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var node = await db.Nodes.FindAsync(id);
     if (node is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, node.TimelineId);
+    if (access.Error is not null) return access.Error;
     var timelineId = node.TimelineId;
     db.Nodes.Remove(node);
     await TouchTimelineAsync(db, timelineId);
     await db.SaveChangesAsync();
     return Results.NoContent();
-});
+}).RequireAuthorization();
 
-app.MapPost("/api/nodes/{id}/reorder", async (string id, ReorderInput input, ChronoSpineDbContext db) =>
+app.MapPost("/api/nodes/{id}/reorder", async (string id, ReorderInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var node = await db.Nodes.SingleOrDefaultAsync(x => x.Id == id);
     if (node is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, node.TimelineId);
+    if (access.Error is not null) return access.Error;
     var day = node.OccurredAt.Date;
     var peers = await db.Nodes
         .Where(x => x.TimelineId == node.TimelineId && x.OccurredAt.Date == day)
@@ -301,43 +434,88 @@ app.MapPost("/api/nodes/{id}/reorder", async (string id, ReorderInput input, Chr
     await TouchTimelineAsync(db, node.TimelineId);
     await db.SaveChangesAsync();
     return Results.Ok(ToNodeDto(peers[index]));
-});
+}).RequireAuthorization();
 
-app.MapPost("/api/nodes/{nodeId}/progress", async (string nodeId, ProgressInput input, ChronoSpineDbContext db) =>
+app.MapPost("/api/nodes/{nodeId}/progress", async (
+    string nodeId,
+    ProgressInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
 {
     var node = await db.Nodes.SingleOrDefaultAsync(x => x.Id == nodeId);
     if (node is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, node.TimelineId);
+    if (access.Error is not null) return access.Error;
     var p = ApplyProgress(new ProgressItem { NodeId = nodeId }, input);
     db.ProgressItems.Add(p);
     await TouchTimelineAsync(db, node.TimelineId);
     await db.SaveChangesAsync();
     return Results.Created($"/api/progress/{p.Id}", ToProgressDto(p));
-});
+}).RequireAuthorization();
 
-app.MapPut("/api/progress/{id}", async (string id, ProgressInput input, ChronoSpineDbContext db) =>
+app.MapPut("/api/progress/{id}", async (string id, ProgressInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var p = await db.ProgressItems.Include(x => x.Node).SingleOrDefaultAsync(x => x.Id == id);
     if (p is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, p.Node.TimelineId);
+    if (access.Error is not null) return access.Error;
     ApplyProgress(p, input);
     await TouchTimelineAsync(db, p.Node.TimelineId);
     await db.SaveChangesAsync();
     return Results.Ok(ToProgressDto(p));
-});
+}).RequireAuthorization();
 
-app.MapDelete("/api/progress/{id}", async (string id, ChronoSpineDbContext db) =>
+app.MapDelete("/api/progress/{id}", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var p = await db.ProgressItems.Include(x => x.Node).SingleOrDefaultAsync(x => x.Id == id);
     if (p is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, p.Node.TimelineId);
+    if (access.Error is not null) return access.Error;
     var timelineId = p.Node.TimelineId;
     db.ProgressItems.Remove(p);
     await TouchTimelineAsync(db, timelineId);
     await db.SaveChangesAsync();
     return Results.NoContent();
-});
-
-// Authentication belongs to a later phase. Add authentication middleware here when it is designed.
+}).RequireAuthorization();
 
 app.Run();
+
+static string? CurrentUserId(ClaimsPrincipal principal) =>
+    principal.FindFirstValue(ClaimTypes.NameIdentifier)
+    ?? principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
+
+static string? NormalizeEmail(string? email)
+{
+    if (string.IsNullOrWhiteSpace(email)) return null;
+    return email.Trim().ToLowerInvariant();
+}
+
+static object AuthResponse(JwtTokenIssuer tokens, User user) => new
+{
+    token = tokens.CreateToken(user),
+    user = ToUserDto(user),
+};
+
+static object ToUserDto(User user) => new
+{
+    user.Id,
+    user.Email,
+    user.DisplayName,
+    user.CreatedAt,
+};
+
+static async Task<(Timeline? Timeline, IResult? Error)> RequireOwnerAsync(
+    ChronoSpineDbContext db,
+    ClaimsPrincipal principal,
+    string timelineId)
+{
+    var userId = CurrentUserId(principal);
+    if (userId is null) return (null, Results.Unauthorized());
+    var timeline = await db.Timelines.SingleOrDefaultAsync(x => x.Id == timelineId);
+    if (timeline is null) return (null, Results.NotFound());
+    if (timeline.OwnerId != userId) return (null, Results.Forbid());
+    return (timeline, null);
+}
 
 static async Task TouchTimelineAsync(ChronoSpineDbContext db, string timelineId)
 {
@@ -368,6 +546,12 @@ static object ToShareDto(ShareLink link) => new
     link.CreatedAt,
 };
 
+static string NormalizeVisibility(string? value)
+{
+    var v = (value ?? "private").Trim().ToLowerInvariant();
+    return v is "public" or "unlisted" or "private" ? v : "private";
+}
+
 static Timeline ApplyTimelineMeta(Timeline t, TimelineInput x)
 {
     t.Title = x.Title.Trim();
@@ -376,6 +560,7 @@ static Timeline ApplyTimelineMeta(Timeline t, TimelineInput x)
     t.CoverTo = string.IsNullOrWhiteSpace(x.CoverTo) ? "#1e3a5f" : x.CoverTo.Trim();
     t.RangeStart = x.RangeStart;
     t.RangeEnd = x.RangeEnd;
+    t.Visibility = NormalizeVisibility(x.Visibility);
     return t;
 }
 
@@ -417,6 +602,8 @@ static object ToTimelineListDto(Timeline t, int nodeCount) => new
     t.CoverTo,
     t.RangeStart,
     t.RangeEnd,
+    t.Visibility,
+    t.OwnerId,
     t.CreatedAt,
     t.UpdatedAt,
     nodeCount,
@@ -431,6 +618,8 @@ static object ToTimelineDto(Timeline t) => new
     t.CoverTo,
     t.RangeStart,
     t.RangeEnd,
+    t.Visibility,
+    t.OwnerId,
     t.CreatedAt,
     t.UpdatedAt,
     phases = t.Phases.OrderBy(x => x.SortOrder).Select(x => new { x.Id, x.Name, x.SortOrder, x.ColorToken }),
@@ -480,7 +669,9 @@ public sealed record SourceRef(string Label, string? Publisher, string? Url, Dat
 public sealed record NodeInput(string? PhaseId, DateTime OccurredAt, int SameDayOrder, string Title, string? Summary, string? Description, string? Importance, string[]? Tags, SourceRef? EventSource, List<SourceRef>? SameTopicEvents);
 public sealed record ProgressInput(DateTime OccurredAt, int SortOrder, string Title, string? Summary, SourceRef? EventSource, List<SourceRef>? SameTopicEvents);
 public sealed record ReorderInput(string Direction);
-public sealed record TimelineInput(string Title, string? Summary, string? CoverFrom, string? CoverTo, DateOnly? RangeStart, DateOnly? RangeEnd);
+public sealed record TimelineInput(string Title, string? Summary, string? CoverFrom, string? CoverTo, DateOnly? RangeStart, DateOnly? RangeEnd, string? Visibility);
+public sealed record RegisterInput(string Email, string Password, string? DisplayName);
+public sealed record LoginInput(string Email, string Password);
 public sealed record SeedDocument(SeedTimeline Timeline, List<SeedPhase> Phases, List<SeedNode> Nodes);
 public sealed record SeedTimeline(string Id, string Title, string? Summary, string? RangeStart, string? RangeEnd, string[]? CoverGradient);
 public sealed record SeedPhase(string Id, string Name, int SortOrder, string ColorToken);

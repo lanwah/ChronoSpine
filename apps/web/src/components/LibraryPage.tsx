@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
 import { createTimeline, deleteTimeline, listTimelines, updateTimeline } from '../lib/api'
 import type { TimelineInput, TimelineListItem } from '../lib/types'
-import { DEFAULT_COVER_FROM, DEFAULT_COVER_TO, DEMO_TIMELINE_ID } from '../lib/types'
+import { DEFAULT_COVER_FROM, DEFAULT_COVER_TO, DEMO_TIMELINE_ID, VISIBILITY_LABELS } from '../lib/types'
 import { TimelineEditor } from './TimelineEditor'
 
 function formatUpdated(iso: string) {
@@ -25,6 +26,7 @@ function BrandMark() {
 }
 
 export function LibraryPage() {
+  const { user, ready, logout } = useAuth()
   const [items, setItems] = useState<TimelineListItem[]>([])
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<'create' | TimelineListItem | null>(null)
@@ -36,8 +38,19 @@ export function LibraryPage() {
   }
 
   useEffect(() => {
+    if (!ready || !user) return
     refresh().catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
-  }, [])
+  }, [ready, user])
+
+  if (ready && !user) return <Navigate to="/login" replace />
+
+  if (!ready || !user) {
+    return (
+      <main className="page-home">
+        <p className="empty-state">正在加载…</p>
+      </main>
+    )
+  }
 
   const save = async (input: TimelineInput) => {
     if (editor === 'create') await createTimeline(input)
@@ -53,6 +66,8 @@ export function LibraryPage() {
     setEditor(null)
   }
 
+  const hasDemo = items.some((x) => x.id === DEMO_TIMELINE_ID)
+
   return (
     <>
       <header className="app-header">
@@ -61,6 +76,12 @@ export function LibraryPage() {
           ChronoSpine
         </Link>
         <nav className="nav-actions">
+          <span className="nav-user" title={user.email}>
+            {user.displayName}
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={logout}>
+            退出
+          </button>
           <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
             新建时间轴
           </button>
@@ -79,10 +100,16 @@ export function LibraryPage() {
             ChronoSpine 以竖向轴心视图串联重要事件节点，支持多时间轴管理与轴内检索筛选。
           </p>
           <div className="hero-actions">
-            <Link className="btn btn-primary" to={`/t/${DEMO_TIMELINE_ID}`}>
-              打开演示时间轴
-            </Link>
-            <button type="button" className="btn btn-ghost" onClick={() => setEditor('create')}>
+            {hasDemo ? (
+              <Link className="btn btn-primary" to={`/t/${DEMO_TIMELINE_ID}`}>
+                打开演示时间轴
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className={hasDemo ? 'btn btn-ghost' : 'btn btn-primary'}
+              onClick={() => setEditor('create')}
+            >
               新建时间轴
             </button>
           </div>
@@ -112,6 +139,7 @@ export function LibraryPage() {
                       <p>{tl.summary || '暂无简介'}</p>
                       <div className="timeline-card-footer">
                         <span>{tl.nodeCount} 个节点</span>
+                        <span>{VISIBILITY_LABELS[tl.visibility] ?? tl.visibility}</span>
                         <span>更新 {formatUpdated(tl.updatedAt)}</span>
                       </div>
                     </div>

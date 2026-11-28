@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import {
   createNode,
   createProgress,
@@ -11,6 +11,7 @@ import {
   updateNode,
   updateProgress,
 } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { formatInstant, fromDatetimeLocalValue } from '../lib/datetime'
 import { buildExportPayload, downloadTimelineJson } from '../lib/exportJson'
 import { filterNodes } from '../lib/filterNodes'
@@ -57,6 +58,7 @@ function SourceChip({ refData }: { refData: NonNullable<ReturnType<typeof normal
 
 export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   const { id, token } = useParams()
+  const { user, ready, logout } = useAuth()
   const timelineId = id ?? DEMO_TIMELINE_ID
   const [data, setData] = useState<Timeline | null>(null)
   const [error, setError] = useState('')
@@ -76,6 +78,8 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   const [detailOpen, setDetailOpen] = useState(false)
   const trackRef = useRef<HTMLDivElement | null>(null)
 
+  const canEdit = !readOnly && !!user && (!!data?.ownerId ? data.ownerId === user.id : true)
+
   const refresh = async () => {
     const timeline =
       readOnly && token ? await loadSharedTimeline(token) : await loadTimeline(timelineId)
@@ -84,10 +88,11 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   }
 
   useEffect(() => {
+    if (!readOnly && (!ready || !user)) return
     setError('')
     setData(null)
     refresh().catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
-  }, [timelineId, token, readOnly])
+  }, [timelineId, token, readOnly, ready, user])
 
   const allTags = useMemo(() => {
     if (!data) return [] as string[]
@@ -188,15 +193,20 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
     }
   }
 
+  if (!readOnly && ready && !user) return <Navigate to="/login" replace />
+
   if (error) {
     return (
       <main className="page-home">
         <p className="empty-state">{error}</p>
+        <p className="empty-state">
+          <Link to="/">返回库页</Link>
+        </p>
       </main>
     )
   }
 
-  if (!data) {
+  if (!data || (!readOnly && !ready)) {
     return (
       <main className="page-home">
         <p className="empty-state">正在加载…</p>
@@ -358,7 +368,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
             {!node.progress.length ? <p className="text-muted">暂无进展</p> : null}
           </section>
         ) : null}
-        {!readOnly ? (
+        {canEdit ? (
           <div className="detail-actions">
             <div className="detail-actions__group">
               <button type="button" className="btn btn-ghost" onClick={() => void reorderNode(node.id, 'up').then(refresh)}>
@@ -454,11 +464,21 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
         </Link>
         <nav className="nav-actions">
           {readOnly ? (
-            <Link className="btn btn-ghost" to={`/t/${data.id}`}>
-              返回编辑视图
-            </Link>
-          ) : (
+            user && data.ownerId === user.id ? (
+              <Link className="btn btn-ghost" to={`/t/${data.id}`}>
+                返回编辑视图
+              </Link>
+            ) : (
+              <Link className="btn btn-ghost" to="/">
+                返回首页
+              </Link>
+            )
+          ) : canEdit ? (
             <>
+              {user ? <span className="nav-user">{user.displayName}</span> : null}
+              <button type="button" className="btn btn-ghost" onClick={logout}>
+                退出
+              </button>
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -472,6 +492,13 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
               <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
                 添加节点
               </button>
+            </>
+          ) : (
+            <>
+              <span className="nav-user">无编辑权限</span>
+              <Link className="btn btn-ghost" to="/">
+                返回库页
+              </Link>
             </>
           )}
         </nav>
@@ -706,7 +733,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
         </aside>
       </div>
 
-      {!readOnly && editor ? (
+      {canEdit && editor ? (
         <NodeEditor
           mode={editor}
           node={editor === 'edit' ? selectedNode : null}
@@ -739,7 +766,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
         />
       ) : null}
 
-      {!readOnly && shareOpen ? (
+      {canEdit && shareOpen ? (
         <ShareDialog timelineId={data.id} onClose={() => setShareOpen(false)} />
       ) : null}
     </>

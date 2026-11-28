@@ -1,6 +1,6 @@
 # ChronoSpine
 
-ChronoSpine is a vertical-timeline application. **Phase 3** adds read-only share links (`/s/:token`) and client-side JSON export.
+ChronoSpine is a vertical-timeline application. **Phase 4** adds email/password auth (JWT), timeline ownership, and visibility fields.
 
 ## Prerequisites
 
@@ -29,28 +29,29 @@ On Windows you can also use `scripts\start-api.bat`.
 pnpm dev:web
 ```
 
-### Seed, library & filters
+### Auth & library (phase 4)
 
-1. API applies EF migrations on startup (`apps/api/chronospine.db`).
-2. Seed is **idempotent**: `POST /api/seed` imports `design/model/sample-timeline.json` only when `tl-deepseek-demo` is missing.
-3. Open `http://localhost:5173/` — library grid lists timelines (auto-seeds when empty).
-4. **新建时间轴** → open `/t/:id` → add a node → return to `/` and confirm the card updates.
-5. On the demo axis: use sidebar keyword / tag cloud / phase / date range; chip shows filtered counts.
+1. API applies EF migrations on startup and ensures demo user `demo@chronospine.local` / `Demo123!`.
+2. Open `http://localhost:5173/` → redirected to `/login` (demo credentials prefilled).
+3. After login, library lists **your** timelines only; empty demo library auto-seeds DeepSeek demo axis.
+4. **新建时间轴** → set visibility (private / unlisted / public; no public catalog this phase) → open `/t/:id`.
+5. Register a second account; confirm the first user’s private axis is **not** listed and `/t/{id}` returns not found.
 
-### Share & JSON export (phase 3)
+### Share & JSON export
 
-1. Open `/t/tl-deepseek-demo` (or any axis).
-2. Click **分享** → **生成分享链接** → **复制链接** → open in a new tab (`/s/{token}`).
-3. Confirm the share page shows the teal banner and has **no** add/edit/delete controls.
-4. Back on the editor page, click **导出 JSON** and confirm the download parses (phases + nodes with progress).
-5. Optional API checks:
+1. As owner, open an axis → **分享** → generate/copy link → open `/s/{token}` anonymously.
+2. Confirm share page is read-only (no add/edit/delete).
+3. Owner can still **导出 JSON** from the editor.
+
+Optional API checks:
 
 ```powershell
-curl -X POST http://localhost:5154/api/timelines/tl-deepseek-demo/share
-curl http://localhost:5154/api/timelines/tl-deepseek-demo/share
-# use the returned token:
-curl http://localhost:5154/api/share/<token>
-curl -X DELETE http://localhost:5154/api/timelines/tl-deepseek-demo/share
+# login
+curl -s -X POST http://localhost:5154/api/auth/login -H "content-type: application/json" -d "{\"email\":\"demo@chronospine.local\",\"password\":\"Demo123!\"}"
+# use returned token:
+curl -H "Authorization: Bearer <token>" http://localhost:5154/api/timelines
+curl -X POST -H "Authorization: Bearer <token>" http://localhost:5154/api/timelines/tl-deepseek-demo/share
+curl http://localhost:5154/api/share/<share-token>
 ```
 
 Vite proxies `/api` and `/health` to `http://localhost:5154`.
@@ -61,8 +62,9 @@ Vite proxies `/api` and `/health` to `http://localhost:5154`.
 pnpm lint
 pnpm test
 pnpm build:web
+dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 ```
 
 ## Data notes
 
-SQLite is the phase 0–3 default; DB files are gitignored. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap. Authentication and visibility remain deferred to phase 4.
+SQLite is the phase 0–4 default; DB files are gitignored. If a local DB fails to migrate, delete `apps/api/chronospine.db` (and `-shm`/`-wal` if present) and restart the API. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap.

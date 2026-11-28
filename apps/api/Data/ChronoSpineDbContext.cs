@@ -2,6 +2,7 @@ namespace ChronoSpine.Api.Data;
 
 public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> options) : DbContext(options)
 {
+    public DbSet<User> Users => Set<User>();
     public DbSet<Timeline> Timelines => Set<Timeline>();
     public DbSet<TimelinePhase> Phases => Set<TimelinePhase>();
     public DbSet<EventNode> Nodes => Set<EventNode>();
@@ -10,11 +11,14 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<User>().HasKey(x => x.Id);
+        model.Entity<User>().HasIndex(x => x.Email).IsUnique();
         model.Entity<Timeline>().HasKey(x => x.Id);
         model.Entity<TimelinePhase>().HasKey(x => x.Id);
         model.Entity<EventNode>().HasKey(x => x.Id);
         model.Entity<ProgressItem>().HasKey(x => x.Id);
         model.Entity<ShareLink>().HasKey(x => x.Id);
+        model.Entity<User>().HasMany(x => x.Timelines).WithOne(x => x.Owner).HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Timeline>().HasMany(x => x.Phases).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.Nodes).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.ShareLinks).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
@@ -22,18 +26,33 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
         model.Entity<EventNode>().HasIndex(x => new { x.TimelineId, x.OccurredAt, x.SameDayOrder });
         model.Entity<ShareLink>().HasIndex(x => x.Token).IsUnique();
         model.Entity<ShareLink>().HasIndex(x => x.TimelineId).IsUnique();
+        model.Entity<Timeline>().HasIndex(x => x.OwnerId);
     }
+}
+
+public sealed class User
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Email { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public List<Timeline> Timelines { get; set; } = [];
 }
 
 public sealed class Timeline
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string OwnerId { get; set; } = "";
+    public User Owner { get; set; } = null!;
     public string Title { get; set; } = "";
     public string? Summary { get; set; }
     public string CoverFrom { get; set; } = "#0d9488";
     public string CoverTo { get; set; } = "#1e3a5f";
     public DateOnly? RangeStart { get; set; }
     public DateOnly? RangeEnd { get; set; }
+    /// <summary>private | public | unlisted — public catalog deferred (Q-402=A).</summary>
+    public string Visibility { get; set; } = "private";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public List<TimelinePhase> Phases { get; set; } = [];

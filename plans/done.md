@@ -36,3 +36,6 @@
 - 2026-11-28 — 目视验收阶段 2 通过；阶段 2 关闸。
 - 2026-11-28 — 开阶段 3 Forge 切片：写入 requirements / analysis / 计划草案 TODO-301–306（见 [forge/plan.md](../forge/plan.md)）。
 - 2026-11-28 — 确认 Q-301/302/303 = A；阶段 3 F5：ShareLink、只读分享页、JSON 导出、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。
+- 2026-11-28 — 目视验收阶段 3 通过；阶段 3 关闸。
+- 2026-11-28 — 开阶段 4 Forge 切片：写入 requirements / analysis / 计划草案 TODO-401–406（见 [forge/plan.md](../forge/plan.md)）。
+- 2026-11-28 — 确认 Q-401/402/403 = A；阶段 4 F5：JWT 鉴权、Owner/Visibility、库页登录、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。

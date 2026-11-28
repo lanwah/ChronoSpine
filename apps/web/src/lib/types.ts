@@ -39,6 +39,8 @@ export type Phase = {
   colorToken: string
 }
 
+export type Visibility = 'private' | 'public' | 'unlisted'
+
 export type Timeline = {
   id: string
   title: string
@@ -47,6 +49,8 @@ export type Timeline = {
   coverTo?: string
   rangeStart?: string | null
   rangeEnd?: string | null
+  visibility?: Visibility
+  ownerId?: string
   createdAt?: string
   updatedAt?: string
   phases: Phase[]
@@ -61,6 +65,8 @@ export type TimelineListItem = {
   coverTo: string
   rangeStart?: string | null
   rangeEnd?: string | null
+  visibility: Visibility
+  ownerId: string
   createdAt: string
   updatedAt: string
   nodeCount: number
@@ -73,6 +79,19 @@ export type TimelineInput = {
   coverTo: string
   rangeStart: string | null
   rangeEnd: string | null
+  visibility: Visibility
+}
+
+export type AuthUser = {
+  id: string
+  email: string
+  displayName: string
+  createdAt: string
+}
+
+export type AuthResponse = {
+  token: string
+  user: AuthUser
 }
 
 export type ShareLinkInfo = {
@@ -115,3 +134,9 @@ export type ProgressInput = {
 export const DEMO_TIMELINE_ID = 'tl-deepseek-demo'
 export const DEFAULT_COVER_FROM = '#0d9488'
 export const DEFAULT_COVER_TO = '#1e3a5f'
+
+export const VISIBILITY_LABELS: Record<Visibility, string> = {
+  private: '私有',
+  unlisted: '不公开链接',
+  public: '公开（目录后续）',
+}

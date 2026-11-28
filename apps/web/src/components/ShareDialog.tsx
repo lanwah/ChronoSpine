@@ -73,8 +73,10 @@ export function ShareDialog({ timelineId, onClose }: Props) {
     <dialog
       ref={dialogRef}
       className="modal-dialog"
-      onClose={onClose}
       onCancel={(e) => {
+        // Prevent native close; parent unmounts via onClose (same pattern as TimelineEditor).
+        // Do NOT wire onClose={onClose}: Strict Mode cleanup calls dialog.close(), which would
+        // fire the close event and immediately set shareOpen=false before the user sees the dialog.
         e.preventDefault()
         onClose()
       }}
@@ -85,44 +87,47 @@ export function ShareDialog({ timelineId, onClose }: Props) {
           关闭
         </button>
       </div>
-      <div className="modal-grid">
-        <p className="meta">生成链接后，他人可浏览时间轴，无法编辑。</p>
-        {error ? <p className="empty-state">{error}</p> : null}
-        {link ? (
-          <div className="field">
-            <label htmlFor="share-url">分享链接</label>
-            <input
-              className="input"
-              id="share-url"
-              readOnly
-              value={absoluteUrl(link.urlPath)}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <p className="meta">路径 {link.urlPath}</p>
-          </div>
-        ) : (
-          <p className="meta">尚未生成分享链接。</p>
-        )}
-      </div>
-      <div className="modal-footer">
-        <div className="btn-group">
+      <div className="modal-body">
+        <div className="modal-grid">
+          <p className="meta">生成链接后，他人可浏览时间轴，无法编辑。</p>
+          {error ? <p className="form-error">{error}</p> : null}
           {link ? (
-            <>
-              <button type="button" className="btn btn-ghost" onClick={() => void copy()} disabled={busy}>
-                {copied ? '已复制' : '复制链接'}
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => void ensureLink()} disabled={busy}>
-                重新生成
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => void revoke()} disabled={busy}>
-                吊销
-              </button>
-            </>
+            <div className="field">
+              <label htmlFor="share-url">分享链接</label>
+              <textarea
+                className="input share-url-input"
+                id="share-url"
+                readOnly
+                rows={2}
+                value={absoluteUrl(link.urlPath)}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <p className="field-hint">路径 {link.urlPath}</p>
+            </div>
           ) : (
-            <button type="button" className="btn btn-primary" onClick={() => void ensureLink()} disabled={busy}>
-              生成分享链接
-            </button>
+            <p className="meta">尚未生成分享链接。</p>
           )}
+        </div>
+        <div className="modal-footer">
+          <div className="btn-group">
+            {link ? (
+              <>
+                <button type="button" className="btn btn-ghost" onClick={() => void copy()} disabled={busy}>
+                  {copied ? '已复制' : '复制链接'}
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => void ensureLink()} disabled={busy}>
+                  重新生成
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => void revoke()} disabled={busy}>
+                  吊销
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => void ensureLink()} disabled={busy}>
+                生成分享链接
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </dialog>

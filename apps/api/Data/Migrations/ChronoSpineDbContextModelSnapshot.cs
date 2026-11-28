@@ -152,6 +152,10 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("RangeEnd")
                         .HasColumnType("TEXT");
 
@@ -168,7 +172,13 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Timelines");
                 });
@@ -198,6 +208,34 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.HasIndex("TimelineId");
 
                     b.ToTable("Phases");
+                });
+
+            modelBuilder.Entity("ChronoSpine.Api.Data.User", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("ChronoSpine.Api.Data.EventNode", b =>
@@ -233,6 +271,17 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Timeline");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.Timeline", b =>
+                {
+                    b.HasOne("ChronoSpine.Api.Data.User", "Owner")
+                        .WithMany("Timelines")
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.TimelinePhase", b =>
                 {
                     b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
@@ -256,6 +305,11 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Phases");
 
                     b.Navigation("ShareLinks");
+                });
+
+            modelBuilder.Entity("ChronoSpine.Api.Data.User", b =>
+                {
+                    b.Navigation("Timelines");
                 });
 #pragma warning restore 612, 618
         }
