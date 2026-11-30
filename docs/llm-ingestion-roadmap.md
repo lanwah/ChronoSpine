@@ -22,6 +22,7 @@
 3. 结构化抽取（JSON Schema 约束）
 4. 候选池与人工确认流
 5. 去重与同题聚合的最小规则
+6. （拟定增强）会话采集：多轮聊天后从 transcript 生成候选 — 见 [plans/session-ingest.md](../plans/session-ingest.md)
 
 ### Out of Scope
 
@@ -184,3 +185,8 @@ Copy-Item apps/api/appsettings.local.json.example apps/api/appsettings.local.jso
 - 抽取输出统一为内部 JSON schema，与厂商协议解耦。
 - 失败时可按 `FallbackToLocalOnError` 回退本地抽取。
 - **禁止**把真实 Key 写进可提交的 `appsettings.json`。
+
+## 11. 会话采集与智能采集
+
+- **智能采集（推荐主路径）**：`POST /api/ingest/analyze`，输入 `sourceUrl` 和/或 `topic` → 抓取/检索材料 → LLM 拆成多条候选 → 人工确认。适合 DeepSeek 分享对话、长文时间线、纯话题。
+- **会话采集**：多轮问答后再 extract；进阶用途，见 [plans/session-ingest.md](../plans/session-ingest.md)。

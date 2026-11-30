@@ -162,6 +162,35 @@ export type IngestJob = {
   updatedAt: string
 }
 
+export type IngestSessionMessage = {
+  id: string
+  role: string
+  content: string
+  createdAt: string
+}
+
+export type IngestSession = {
+  id: string
+  ownerId: string
+  timelineId: string
+  topic?: string | null
+  status: 'active' | 'closed' | string
+  messages: IngestSessionMessage[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type SessionExtractResult = {
+  sessionId: string
+  createdCount: number
+  candidates: IngestCandidate[]
+}
+
+export type AnalyzeIngestResult = {
+  createdCount: number
+  candidates: IngestCandidate[]
+}
+
 export type ShareLinkInfo = {
   token: string
   urlPath: string

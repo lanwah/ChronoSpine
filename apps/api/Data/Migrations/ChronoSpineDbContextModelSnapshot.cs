@@ -192,6 +192,45 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.ToTable("IngestJobs");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MessagesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TimelineId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Topic")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("TimelineId", "Status", "UpdatedAt");
+
+                    b.ToTable("IngestSessions");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.ProgressItem", b =>
                 {
                     b.Property<string>("Id")
@@ -396,6 +435,17 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Timeline");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestSession", b =>
+                {
+                    b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
+                        .WithMany("IngestSessions")
+                        .HasForeignKey("TimelineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Timeline");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.ProgressItem", b =>
                 {
                     b.HasOne("ChronoSpine.Api.Data.EventNode", "Node")
@@ -450,6 +500,8 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("IngestCandidates");
 
                     b.Navigation("IngestJobs");
+
+                    b.Navigation("IngestSessions");
 
                     b.Navigation("Nodes");
 

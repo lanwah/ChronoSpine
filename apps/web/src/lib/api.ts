@@ -4,8 +4,11 @@ import type {
   AuthUser,
   IngestCandidate,
   IngestJob,
+  AnalyzeIngestResult,
+  IngestSession,
   NodeInput,
   ProgressInput,
+  SessionExtractResult,
   ShareLinkInfo,
   Timeline,
   TimelineInput,
@@ -28,10 +31,31 @@ export function setAuthToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
+function formatApiErrorBody(text: string, status: number): string {
+  if (!text) return `请求失败（${status}）`
+  try {
+    const parsed = JSON.parse(text) as { error?: unknown; detail?: unknown }
+    const error = typeof parsed.error === 'string' ? parsed.error.trim() : ''
+    const detail = typeof parsed.detail === 'string' ? parsed.detail.trim() : ''
+    if (error && detail) {
+      if (/timeout|canceled|cancelled/i.test(detail)) {
+        return error === 'analyze ingest failed'
+          ? '智能采集超时：分析耗时过长，请稍后重试或提高 Llm:TimeoutSeconds。'
+          : `${error}（超时）`
+      }
+      return detail.length <= 240 ? `${error}：${detail}` : error
+    }
+    if (error) return error
+  } catch {
+    /* keep raw text */
+  }
+  return text
+}
+
 async function readJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text().catch(() => '')
-    throw new Error(text || `请求失败（${res.status}）`)
+    throw new Error(formatApiErrorBody(text, res.status))
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
@@ -277,6 +301,57 @@ export async function retryIngestJob(jobId: string): Promise<IngestJob> {
         method: 'POST',
       }),
     ),
+  )
+}
+
+export async function analyzeIngest(
+  timelineId: string,
+  input: { sourceUrl?: string; topic?: string },
+): Promise<AnalyzeIngestResult> {
+  return readJson<AnalyzeIngestResult>(
+    await apiFetch('/api/ingest/analyze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        timelineId,
+        sourceUrl: input.sourceUrl,
+        topic: input.topic,
+      }),
+    }),
+  )
+}
+
+export async function createIngestSession(timelineId: string, topic?: string): Promise<IngestSession> {
+  return readJson<IngestSession>(
+    await apiFetch('/api/ingest/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ timelineId, topic }),
+    }),
+  )
+}
+
+export async function getIngestSession(sessionId: string): Promise<IngestSession> {
+  return readJson<IngestSession>(await apiFetch(`/api/ingest/sessions/${sessionId}`))
+}
+
+export async function postIngestSessionMessage(sessionId: string, content: string): Promise<IngestSession> {
+  return readJson<IngestSession>(
+    await apiFetch(`/api/ingest/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content }),
+    }),
+  )
+}
+
+export async function extractIngestSession(sessionId: string): Promise<SessionExtractResult> {
+  return readJson<SessionExtractResult>(
+    await apiFetch(`/api/ingest/sessions/${sessionId}/extract`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    }),
   )
 }
 

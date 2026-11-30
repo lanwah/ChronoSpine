@@ -20,7 +20,7 @@ public sealed class LlmOptions
 
     public string? Model { get; set; }
 
-    public int TimeoutSeconds { get; set; } = 60;
+    public int TimeoutSeconds { get; set; } = 120;
 
     public int MaxContentChars { get; set; } = 12000;
 

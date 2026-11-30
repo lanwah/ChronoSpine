@@ -26,6 +26,8 @@ public static class IngestServiceCollectionExtensions
             return new UrlIngestExtractor(factory.CreateClient("ingest-page"));
         });
 
+        services.AddSingleton<WebBrowseClient>();
+
         if (llm.UseLlm)
         {
             services.AddSingleton<ILlmChatClient>(sp =>
@@ -55,6 +57,18 @@ public static class IngestServiceCollectionExtensions
         {
             services.AddSingleton<IUrlIngestExtractor>(sp => sp.GetRequiredService<UrlIngestExtractor>());
         }
+
+        services.AddSingleton(sp => new SessionIngestService(
+            sp.GetRequiredService<LlmOptions>(),
+            sp.GetService<ILlmChatClient>(),
+            sp.GetRequiredService<WebBrowseClient>(),
+            sp.GetRequiredService<ILogger<SessionIngestService>>()));
+
+        services.AddSingleton(sp => new AnalyzeIngestService(
+            sp.GetRequiredService<LlmOptions>(),
+            sp.GetService<ILlmChatClient>(),
+            sp.GetRequiredService<WebBrowseClient>(),
+            sp.GetRequiredService<ILogger<AnalyzeIngestService>>()));
 
         services.AddHostedService<BootstrapIngestWorker>();
         return services;

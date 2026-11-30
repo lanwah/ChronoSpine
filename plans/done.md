@@ -56,3 +56,9 @@
 - 2026-11-30 — Bootstrap 运行中逐步回写 discovered/processed/候选数；「重新排队」可中断当前执行并重跑。
 - 2026-11-30 — 修复 URL 采集候选「编辑」看似无反应：编辑表单改在对应卡片下方展开并自动滚入视口。
 - 2026-11-30 — 修复「保存候选编辑」无反馈：按钮显示保存中/已保存，成功与错误提示改在编辑区旁可见。
+- 2026-11-30 — 新增会话采集草案 [plans/session-ingest.md](session-ingest.md)：多轮聊天 → 从 transcript 生成候选，作为 URL/官网之外的第三入口。
+- 2026-11-30 — 落地会话采集：`IngestSession` + 联网工具聊天 + extract 入候选池；顶栏「采集」下拉含 URL/官网/会话（见 [plans/session-ingest.md](session-ingest.md)）。
+- 2026-11-30 — 新增智能采集：`POST /api/ingest/analyze`（地址或话题 → 多事件候选）；分享页优先 meta 正文；下拉首位入口。
+- 2026-11-30 — 修复智能采集纯话题失败：DDG `//` 链接解包 + 无搜索命中时话题回退，避免短话题误报「文本不足」。
+- 2026-11-30 — 缓解智能采集 LLM 超时：并行短抓取、语料收紧、TimeoutSeconds 默认 120、前端解析错误 JSON。
+- 2026-11-30 — 会话采集改为「联网 → 整理节点草稿」：强化 chat prompt、工具后合成 hint、用尽强制整理；UI 隐藏 tool 气泡（见 [plans/session-ingest.md](session-ingest.md) §7）。

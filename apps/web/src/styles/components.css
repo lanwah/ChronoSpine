@@ -296,6 +296,154 @@
   color: #fca5a5;
 }
 
+.form-success {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--spine-glow);
+}
+
+.ingest-menu {
+  position: relative;
+}
+
+.ingest-menu__caret {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.ingest-menu__panel {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  min-width: 14rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-subtle);
+  background: rgba(12, 18, 26, 0.98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 120;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ingest-menu__item {
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ingest-menu__item:hover {
+  background: var(--bg-hover);
+}
+
+.ingest-menu__item-label {
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.ingest-menu__item-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.modal-dialog--wide {
+  width: min(720px, calc(100vw - 2rem));
+}
+
+.session-ingest-body {
+  display: grid;
+  gap: 0.75rem;
+  max-height: min(70vh, 640px);
+}
+
+.session-ingest-topic {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.session-ingest-messages {
+  display: grid;
+  gap: 0.65rem;
+  overflow: auto;
+  min-height: 220px;
+  max-height: 42vh;
+  padding: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.session-bubble {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.session-bubble header {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.session-bubble pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.session-bubble--user {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.25);
+}
+
+.session-bubble--assistant {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.session-bubble--tool {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.2);
+  font-size: 0.82rem;
+}
+
+.session-ingest-composer {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.session-ingest-composer textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.session-ingest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .btn-danger {
   background: rgba(248, 113, 113, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.35);

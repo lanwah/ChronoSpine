@@ -10,6 +10,7 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
     public DbSet<IngestCandidate> IngestCandidates => Set<IngestCandidate>();
     public DbSet<IngestJob> IngestJobs => Set<IngestJob>();
+    public DbSet<IngestSession> IngestSessions => Set<IngestSession>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -22,12 +23,14 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
         model.Entity<ShareLink>().HasKey(x => x.Id);
         model.Entity<IngestCandidate>().HasKey(x => x.Id);
         model.Entity<IngestJob>().HasKey(x => x.Id);
+        model.Entity<IngestSession>().HasKey(x => x.Id);
         model.Entity<User>().HasMany(x => x.Timelines).WithOne(x => x.Owner).HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Timeline>().HasMany(x => x.Phases).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.Nodes).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.ShareLinks).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.IngestCandidates).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.IngestJobs).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<Timeline>().HasMany(x => x.IngestSessions).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasMany(x => x.Progress).WithOne(x => x.Node).HasForeignKey(x => x.NodeId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasIndex(x => new { x.TimelineId, x.OccurredAt, x.SameDayOrder });
         model.Entity<ShareLink>().HasIndex(x => x.Token).IsUnique();
@@ -37,6 +40,8 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
         model.Entity<IngestCandidate>().HasIndex(x => x.DedupeFingerprint);
         model.Entity<IngestJob>().HasIndex(x => new { x.TimelineId, x.Status, x.CreatedAt });
         model.Entity<IngestJob>().HasIndex(x => x.OwnerId);
+        model.Entity<IngestSession>().HasIndex(x => new { x.TimelineId, x.Status, x.UpdatedAt });
+        model.Entity<IngestSession>().HasIndex(x => x.OwnerId);
     }
 }
 
@@ -70,6 +75,7 @@ public sealed class Timeline
     public List<ShareLink> ShareLinks { get; set; } = [];
     public List<IngestCandidate> IngestCandidates { get; set; } = [];
     public List<IngestJob> IngestJobs { get; set; } = [];
+    public List<IngestSession> IngestSessions { get; set; } = [];
 }
 
 public sealed class ShareLink
@@ -130,7 +136,7 @@ public sealed class IngestCandidate
     public string TimelineId { get; set; } = "";
     public Timeline Timeline { get; set; } = null!;
     public string SourceUrl { get; set; } = "";
-    /// <summary>official | media | social | filing | other</summary>
+    /// <summary>official | media | social | filing | session | other</summary>
     public string SourceType { get; set; } = "official";
     public string? PublishedAtRaw { get; set; }
     public DateTime? PublishedAtNormalized { get; set; }
@@ -163,6 +169,20 @@ public sealed class IngestJob
     public int CandidateCount { get; set; }
     public string MetricsJson { get; set; } = "{}";
     public string? ErrorMessage { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class IngestSession
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string OwnerId { get; set; } = "";
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string? Topic { get; set; }
+    /// <summary>active | closed</summary>
+    public string Status { get; set; } = "active";
+    public string MessagesJson { get; set; } = "[]";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

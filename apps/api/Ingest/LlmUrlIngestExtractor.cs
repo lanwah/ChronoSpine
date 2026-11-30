@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace ChronoSpine.Api.Ingest;
 
@@ -29,7 +28,7 @@ public sealed class LlmUrlIngestExtractor(
             return await localFallback.ExtractAsync(nodeUrl, cancellationToken);
         }
 
-        var plain = HtmlToPlain(html);
+        var plain = HtmlText.ToIngestCorpus(html);
         if (plain.Length > options.MaxContentChars)
             plain = plain[..options.MaxContentChars];
 
@@ -142,11 +141,4 @@ public sealed class LlmUrlIngestExtractor(
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static string HtmlToPlain(string html)
-    {
-        var noScript = Regex.Replace(html, "<(script|style)[^>]*>.*?</\\1>", " ", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        var noTags = Regex.Replace(noScript, "<.*?>", " ");
-        return Regex.Replace(System.Net.WebUtility.HtmlDecode(noTags), "\\s+", " ").Trim();
-    }
 }

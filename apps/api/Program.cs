@@ -201,6 +201,50 @@ app.MapPost("/api/ingest/jobs/{jobId}/retry", async (
     return Results.Ok(ToIngestJobDto(job));
 }).RequireAuthorization();
 
+app.MapPost("/api/ingest/analyze", async (
+    AnalyzeIngestInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db,
+    AnalyzeIngestService analyze,
+    CancellationToken cancellationToken) =>
+{
+    var access = await RequireOwnerAsync(db, principal, input.TimelineId);
+    if (access.Error is not null) return access.Error;
+
+    try
+    {
+        var created = await analyze.AnalyzeAsync(
+            db,
+            input.TimelineId,
+            input.SourceUrl,
+            input.Topic,
+            cancellationToken);
+        await TouchTimelineAsync(db, input.TimelineId);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var nodes = await db.Nodes.Where(x => x.TimelineId == input.TimelineId).ToListAsync(cancellationToken);
+        var peers = await db.IngestCandidates
+            .Where(x => x.TimelineId == input.TimelineId)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new
+        {
+            createdCount = created.Count,
+            candidates = created.Select(c => ToIngestCandidateDto(c, IngestDedupe.FindMatches(c, nodes, peers))),
+        });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = "analyze ingest failed", detail = ex.Message });
+    }
+}).RequireAuthorization();
+
 app.MapPost("/api/ingest/node", async (
     NodeIngestInput input,
     ClaimsPrincipal principal,
@@ -313,6 +357,132 @@ app.MapPut("/api/ingest/candidates/{candidateId}", async (
         .Take(100)
         .ToListAsync();
     return Results.Ok(ToIngestCandidateDto(candidate, IngestDedupe.FindMatches(candidate, nodes, peers)));
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/sessions", async (
+    CreateIngestSessionInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, input.TimelineId);
+    if (access.Error is not null) return access.Error;
+    var userId = CurrentUserId(principal)!;
+    var now = DateTime.UtcNow;
+    var session = new IngestSession
+    {
+        OwnerId = userId,
+        TimelineId = input.TimelineId,
+        Topic = string.IsNullOrWhiteSpace(input.Topic) ? null : input.Topic.Trim(),
+        Status = "active",
+        MessagesJson = "[]",
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+    db.IngestSessions.Add(session);
+    await db.SaveChangesAsync();
+    return Results.Created($"/api/ingest/sessions/{session.Id}", ToIngestSessionDto(session));
+}).RequireAuthorization();
+
+app.MapGet("/api/timelines/{timelineId}/ingest/sessions", async (
+    string timelineId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, timelineId);
+    if (access.Error is not null) return access.Error;
+    var rows = await db.IngestSessions
+        .Where(x => x.TimelineId == timelineId)
+        .OrderByDescending(x => x.UpdatedAt)
+        .Take(50)
+        .ToListAsync();
+    return Results.Ok(rows.Select(ToIngestSessionDto));
+}).RequireAuthorization();
+
+app.MapGet("/api/ingest/sessions/{sessionId}", async (
+    string sessionId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var session = await db.IngestSessions.SingleOrDefaultAsync(x => x.Id == sessionId);
+    if (session is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, session.TimelineId);
+    if (access.Error is not null) return access.Error;
+    return Results.Ok(ToIngestSessionDto(session));
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/sessions/{sessionId}/messages", async (
+    string sessionId,
+    IngestSessionMessageInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db,
+    SessionIngestService sessions,
+    CancellationToken cancellationToken) =>
+{
+    var session = await db.IngestSessions.SingleOrDefaultAsync(x => x.Id == sessionId);
+    if (session is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, session.TimelineId);
+    if (access.Error is not null) return access.Error;
+    if (!string.Equals(session.Status, "active", StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new { error = "session is closed" });
+    if (string.IsNullOrWhiteSpace(input.Content))
+        return Results.BadRequest(new { error = "content is required" });
+
+    try
+    {
+        await sessions.AppendUserAndReplyAsync(session, input.Content, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(ToIngestSessionDto(session));
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = "session chat failed", detail = ex.Message });
+    }
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/sessions/{sessionId}/extract", async (
+    string sessionId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db,
+    SessionIngestService sessions,
+    CancellationToken cancellationToken) =>
+{
+    var session = await db.IngestSessions.SingleOrDefaultAsync(x => x.Id == sessionId);
+    if (session is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, session.TimelineId);
+    if (access.Error is not null) return access.Error;
+
+    try
+    {
+        var created = await sessions.ExtractCandidatesAsync(session, db, cancellationToken);
+        await TouchTimelineAsync(db, session.TimelineId);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var nodes = await db.Nodes.Where(x => x.TimelineId == session.TimelineId).ToListAsync(cancellationToken);
+        var peers = await db.IngestCandidates
+            .Where(x => x.TimelineId == session.TimelineId)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new
+        {
+            sessionId = session.Id,
+            createdCount = created.Count,
+            candidates = created.Select(c => ToIngestCandidateDto(c, IngestDedupe.FindMatches(c, nodes, peers))),
+        });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = "session extract failed", detail = ex.Message });
+    }
 }).RequireAuthorization();
 
 app.MapPost("/api/ingest/confirm", async (
@@ -1020,6 +1190,18 @@ static object ToIngestJobDto(IngestJob job) => new
     job.UpdatedAt,
 };
 
+static object ToIngestSessionDto(IngestSession session) => new
+{
+    session.Id,
+    session.OwnerId,
+    session.TimelineId,
+    session.Topic,
+    session.Status,
+    messages = Read<List<SessionMessageDto>>(session.MessagesJson) ?? [],
+    session.CreatedAt,
+    session.UpdatedAt,
+};
+
 static T? Read<T>(string? json) =>
     string.IsNullOrEmpty(json) ? default : JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
@@ -1039,7 +1221,10 @@ public sealed record RegisterInput(string Email, string Password, string? Displa
 public sealed record LoginInput(string Email, string Password);
 public sealed record BootstrapIngestInput(string TimelineId, string OfficialSiteUrl, int? MaxPages);
 public sealed record NodeIngestInput(string TimelineId, string NodeUrl);
+public sealed record AnalyzeIngestInput(string TimelineId, string? SourceUrl, string? Topic);
 public sealed record ConfirmIngestInput(string CandidateId, string Action);
+public sealed record CreateIngestSessionInput(string TimelineId, string? Topic);
+public sealed record IngestSessionMessageInput(string Content);
 public sealed record IngestEvidenceDto(string Snippet, string? Locator, string? Url);
 public sealed record IngestCandidateUpdateInput(
     string? ProposedTitle,

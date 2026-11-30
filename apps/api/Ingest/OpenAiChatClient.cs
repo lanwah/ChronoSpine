@@ -12,21 +12,43 @@ public sealed class OpenAiChatClient(HttpClient http, LlmOptions options) : ILlm
     public string ProviderName => "openai";
     public string ModelName => options.ResolvedModel;
 
-    public async Task<string> CompleteJsonAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
+    public Task<string> CompleteJsonAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken) =>
+        CompleteChatAsync(
+            systemPrompt,
+            [new LlmChatMessage("user", userPrompt)],
+            cancellationToken,
+            jsonObject: true);
+
+    public async Task<string> CompleteChatAsync(
+        string systemPrompt,
+        IReadOnlyList<LlmChatMessage> messages,
+        CancellationToken cancellationToken,
+        bool jsonObject = false)
     {
+        var apiMessages = new List<object> { new { role = "system", content = systemPrompt } };
+        foreach (var m in messages)
+        {
+            var role = NormalizeRole(m.Role);
+            apiMessages.Add(new { role, content = m.Content });
+        }
+
+        object body = jsonObject
+            ? new
+            {
+                model = options.ResolvedModel,
+                temperature = 0.2,
+                response_format = new { type = "json_object" },
+                messages = apiMessages,
+            }
+            : new
+            {
+                model = options.ResolvedModel,
+                temperature = 0.4,
+                messages = apiMessages,
+            };
+
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.ResolvedBaseUrl}/chat/completions");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        var body = new
-        {
-            model = options.ResolvedModel,
-            temperature = 0.2,
-            response_format = new { type = "json_object" },
-            messages = new object[]
-            {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPrompt },
-            },
-        };
         request.Content = new StringContent(JsonSerializer.Serialize(body, JsonOpts), Encoding.UTF8, "application/json");
 
         using var response = await http.SendAsync(request, cancellationToken);
@@ -43,6 +65,12 @@ public sealed class OpenAiChatClient(HttpClient http, LlmOptions options) : ILlm
         if (string.IsNullOrWhiteSpace(content))
             throw new InvalidOperationException("OpenAI chat returned empty content.");
         return content;
+    }
+
+    private static string NormalizeRole(string role)
+    {
+        var r = role.Trim().ToLowerInvariant();
+        return r is "assistant" or "system" ? r : "user";
     }
 
     private static string Truncate(string value) =>

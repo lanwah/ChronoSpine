@@ -5,26 +5,27 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 
 ## 当前状态
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
-- LLM 采集 501–504、候选质量提示、Bootstrap 任务面板已落地；双协议抽取器已接线。
-- 去重/同题聚合首版：指纹精确匹配合并同题，相似匹配确认前提示并写入同题引用。
-- URL 采集候选：编辑表单在卡片下方展开；保存有「保存中… / 已保存」反馈，失败信息显示在编辑区旁。
-- 方案与协议说明：[docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10。
+- 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
+- 会话采集：联网后合成**节点草稿**（UI 隐藏 tool 原文）；工具轮次用尽强制再整理一轮。
+- 智能采集：DDG `uddg=` 解包、话题回退、并行短抓取 + 8k 语料、Timeout 默认 120。
+- 方案见 [plans/session-ingest.md](plans/session-ingest.md)；协议见 [docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10–11。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
-- LLM 采集双阶段：官网历史补全 + 单 URL 增量；结果先入候选池，人工确认后再入正式轴。
+- LLM 采集：官网 Bootstrap + 单 URL 增量 + 会话采集；结果先入候选池，人工确认后再入正式轴。
 - LLM 协议：**同时支持 OpenAI Chat Completions 与 Anthropic Messages**，由 `Llm:Provider` 切换；`Local` 为无 LLM 回退。
 - 抽取输出统一内部 JSON schema（与厂商协议解耦）；失败可回退本地 HTML 抽取。
+- 会话采集：聊天可 `search`/`fetch_urls`；与「生成候选」分步；`sourceType=session`；顶栏统一「采集」下拉入口（见 [plans/session-ingest.md](plans/session-ingest.md) §0）。
 
 ## 待办
-- （当前无未完成看板项；后续增强可再列入）
+- （当前无未完成看板项）
 
 已完成记录 → [plans/done.md](plans/done.md)
 
 ## 风险
-- LLM 幻觉与时间误判：证据片段、置信度门槛、人工确认三重约束。
-- 外部页面结构不稳定：sitemap/列表/正文失败需降级。
+- LLM 幻觉与时间误判：证据片段、置信度门槛、人工确认三重约束；纯话题无 URL 时置信度更低。
+- 外部页面结构不稳定：sitemap/列表/正文失败需降级；分享页依赖 meta/HTML 可抓性。
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-在编辑页打开「URL 采集候选」，点「保存候选编辑」确认出现「已保存」反馈；再验收去重提示与同题合并后决定下一增强方向。
+打开「采集 → 会话采集」，填主题开聊：确认助手回复是节点草稿（非搜索列表），再点「生成候选」入池。

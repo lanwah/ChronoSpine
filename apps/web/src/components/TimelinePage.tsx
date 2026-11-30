@@ -30,9 +30,12 @@ import {
 } from '../lib/sourceUtils'
 import type { EventNode, NavFrame, Timeline, ViewMode } from '../lib/types'
 import { DEMO_TIMELINE_ID } from '../lib/types'
+import { AnalyzeIngestDialog } from './AnalyzeIngestDialog'
 import { BootstrapDialog } from './BootstrapDialog'
+import { IngestMenu } from './IngestMenu'
 import { NodeEditor, type DraftProgress } from './NodeEditor'
 import { IngestDialog } from './IngestDialog'
+import { SessionIngestDialog } from './SessionIngestDialog'
 import { ShareDialog } from './ShareDialog'
 import { SpineTrack } from './SpineTrack'
 
@@ -73,6 +76,8 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   const [shareOpen, setShareOpen] = useState(false)
   const [ingestOpen, setIngestOpen] = useState(false)
   const [bootstrapOpen, setBootstrapOpen] = useState(false)
+  const [sessionOpen, setSessionOpen] = useState(false)
+  const [analyzeOpen, setAnalyzeOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [activeTags, setActiveTags] = useState<string[]>([])
@@ -493,12 +498,14 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
               <button type="button" className="btn btn-ghost" onClick={() => setShareOpen(true)}>
                 分享
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setIngestOpen(true)}>
-                URL采集
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setBootstrapOpen(true)}>
-                官网采集
-              </button>
+              <IngestMenu
+                onSelect={(action) => {
+                  if (action === 'analyze') setAnalyzeOpen(true)
+                  else if (action === 'url') setIngestOpen(true)
+                  else if (action === 'bootstrap') setBootstrapOpen(true)
+                  else setSessionOpen(true)
+                }}
+              />
               <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
                 添加节点
               </button>
@@ -796,6 +803,34 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
           onClose={() => setBootstrapOpen(false)}
           onChanged={async () => {
             await refresh()
+          }}
+        />
+      ) : null}
+
+      {canEdit && sessionOpen ? (
+        <SessionIngestDialog
+          timelineId={data.id}
+          onClose={() => setSessionOpen(false)}
+          onExtracted={async () => {
+            await refresh()
+          }}
+          onOpenCandidates={() => {
+            setSessionOpen(false)
+            setIngestOpen(true)
+          }}
+        />
+      ) : null}
+
+      {canEdit && analyzeOpen ? (
+        <AnalyzeIngestDialog
+          timelineId={data.id}
+          onClose={() => setAnalyzeOpen(false)}
+          onDone={async () => {
+            await refresh()
+          }}
+          onOpenCandidates={() => {
+            setAnalyzeOpen(false)
+            setIngestOpen(true)
           }}
         />
       ) : null}
