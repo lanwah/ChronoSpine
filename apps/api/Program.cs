@@ -179,6 +179,28 @@ app.MapGet("/api/timelines/{timelineId}/ingest/jobs", async (
     return Results.Ok(rows.Select(ToIngestJobDto));
 }).RequireAuthorization();
 
+app.MapPost("/api/ingest/jobs/{jobId}/retry", async (
+    string jobId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
+    var job = await db.IngestJobs.SingleOrDefaultAsync(x => x.Id == jobId);
+    if (job is null) return Results.NotFound();
+    if (job.OwnerId != userId) return Results.Forbid();
+    var status = (job.Status ?? "").Trim().ToLowerInvariant();
+    if (status is not ("failed" or "running"))
+        return Results.BadRequest(new { error = "only failed or interrupted (running) jobs can be retried" });
+
+    job.Status = "queued";
+    job.ErrorMessage = null;
+    job.MetricsJson = "{}";
+    job.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.Ok(ToIngestJobDto(job));
+}).RequireAuthorization();
+
 app.MapPost("/api/ingest/node", async (
     NodeIngestInput input,
     ClaimsPrincipal principal,
@@ -218,14 +240,23 @@ app.MapPost("/api/ingest/node", async (
         EvidenceJson = JsonSerializer.Serialize(extraction.Evidence),
         PayloadJson = "{}",
         ExtractionVersion = IngestServiceCollectionExtensions.ResolveExtractionVersion(extractor),
-        DedupeFingerprint = BuildDedupeFingerprint(input.NodeUrl, extraction.Title, extraction.PublishedAtNormalized),
+        DedupeFingerprint = IngestDedupe.BuildFingerprint(input.NodeUrl, extraction.Title, extraction.PublishedAtNormalized),
         CreatedAt = now,
         UpdatedAt = now,
     };
     db.IngestCandidates.Add(candidate);
     await TouchTimelineAsync(db, input.TimelineId);
     await db.SaveChangesAsync();
-    return Results.Created($"/api/ingest/candidates/{candidate.Id}", ToIngestCandidateDto(candidate));
+
+    var nodes = await db.Nodes.Where(x => x.TimelineId == input.TimelineId).ToListAsync();
+    var peers = await db.IngestCandidates
+        .Where(x => x.TimelineId == input.TimelineId && x.Id != candidate.Id)
+        .OrderByDescending(x => x.CreatedAt)
+        .Take(100)
+        .ToListAsync();
+    return Results.Created(
+        $"/api/ingest/candidates/{candidate.Id}",
+        ToIngestCandidateDto(candidate, IngestDedupe.FindMatches(candidate, nodes, peers)));
 }).RequireAuthorization();
 
 app.MapGet("/api/timelines/{timelineId}/ingest/candidates", async (
@@ -242,7 +273,8 @@ app.MapGet("/api/timelines/{timelineId}/ingest/candidates", async (
         q = q.Where(x => x.IngestStatus == status.Trim().ToLowerInvariant());
 
     var rows = await q.OrderByDescending(x => x.CreatedAt).Take(100).ToListAsync();
-    return Results.Ok(rows.Select(ToIngestCandidateDto));
+    var nodes = await db.Nodes.Where(x => x.TimelineId == timelineId).ToListAsync();
+    return Results.Ok(rows.Select(c => ToIngestCandidateDto(c, IngestDedupe.FindMatches(c, nodes, rows))));
 }).RequireAuthorization();
 
 app.MapPut("/api/ingest/candidates/{candidateId}", async (
@@ -267,9 +299,20 @@ app.MapPut("/api/ingest/candidates/{candidateId}", async (
         candidate.ProposedTagsJson = JsonSerializer.Serialize(input.ProposedTags.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct());
     if (input.EvidenceSnippets is { Length: > 0 })
         candidate.EvidenceJson = JsonSerializer.Serialize(input.EvidenceSnippets.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => new IngestEvidenceDto(x.Trim(), "manual", candidate.SourceUrl)));
+    candidate.DedupeFingerprint = IngestDedupe.BuildFingerprint(
+        candidate.SourceUrl,
+        candidate.ProposedTitle,
+        candidate.PublishedAtNormalized);
     candidate.UpdatedAt = DateTime.UtcNow;
     await db.SaveChangesAsync();
-    return Results.Ok(ToIngestCandidateDto(candidate));
+
+    var nodes = await db.Nodes.Where(x => x.TimelineId == candidate.TimelineId).ToListAsync();
+    var peers = await db.IngestCandidates
+        .Where(x => x.TimelineId == candidate.TimelineId && x.Id != candidate.Id)
+        .OrderByDescending(x => x.CreatedAt)
+        .Take(100)
+        .ToListAsync();
+    return Results.Ok(ToIngestCandidateDto(candidate, IngestDedupe.FindMatches(candidate, nodes, peers)));
 }).RequireAuthorization();
 
 app.MapPost("/api/ingest/confirm", async (
@@ -304,8 +347,56 @@ app.MapPost("/api/ingest/confirm", async (
     if (candidate.PublishedAtNormalized is null)
         return Results.BadRequest(new { error = "candidate missing publishedAtNormalized" });
 
-    var sameDayCount = await db.Nodes.CountAsync(x =>
-        x.TimelineId == candidate.TimelineId && x.OccurredAt.Date == candidate.PublishedAtNormalized.Value.Date);
+    var nodes = await db.Nodes.Where(x => x.TimelineId == candidate.TimelineId).ToListAsync();
+    var matches = IngestDedupe.FindMatches(candidate, nodes, []);
+    var exactNodeMatch = matches.FirstOrDefault(m =>
+        m.Kind == IngestDedupe.KindExact && m.TargetType == IngestDedupe.TargetNode);
+
+    if (exactNodeMatch is not null)
+    {
+        var existing = nodes.Single(n => n.Id == exactNodeMatch.TargetId);
+        var topics = Read<List<SourceRef>>(existing.SameTopicJson) ?? [];
+        var already = topics.Any(t =>
+            !string.IsNullOrWhiteSpace(t.Url)
+            && string.Equals(t.Url, candidate.SourceUrl, StringComparison.OrdinalIgnoreCase));
+        if (!already)
+        {
+            topics.Add(new SourceRef(
+                candidate.ProposedTitle!.Trim(),
+                null,
+                candidate.SourceUrl,
+                candidate.PublishedAtNormalized));
+            existing.SameTopicJson = JsonSerializer.Serialize(topics);
+        }
+
+        candidate.IngestStatus = "confirmed";
+        candidate.CreatedNodeId = existing.Id;
+        candidate.UpdatedAt = DateTime.UtcNow;
+        await TouchTimelineAsync(db, candidate.TimelineId);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(new
+        {
+            action = "merged_same_topic",
+            candidate = ToIngestCandidateDto(candidate, matches),
+            updatedNode = ToNodeDto(existing),
+        });
+    }
+
+    var sameTopicSeed = matches
+        .Where(m => m.TargetType == IngestDedupe.TargetNode)
+        .Select(m => new SourceRef(
+            m.Title ?? m.SourceUrl ?? "同题来源",
+            null,
+            m.SourceUrl,
+            null))
+        .Where(r => !string.IsNullOrWhiteSpace(r.Url))
+        .GroupBy(r => r.Url!, StringComparer.OrdinalIgnoreCase)
+        .Select(g => g.First())
+        .Take(5)
+        .ToList();
+
+    var sameDayCount = nodes.Count(x => x.OccurredAt.Date == candidate.PublishedAtNormalized.Value.Date);
     var node = new EventNode
     {
         TimelineId = candidate.TimelineId,
@@ -321,7 +412,7 @@ app.MapPost("/api/ingest/confirm", async (
             null,
             candidate.SourceUrl,
             candidate.PublishedAtNormalized)),
-        SameTopicJson = "[]",
+        SameTopicJson = JsonSerializer.Serialize(sameTopicSeed),
     };
     db.Nodes.Add(node);
     candidate.IngestStatus = "confirmed";
@@ -332,7 +423,8 @@ app.MapPost("/api/ingest/confirm", async (
 
     return Results.Ok(new
     {
-        candidate = ToIngestCandidateDto(candidate),
+        action = "created",
+        candidate = ToIngestCandidateDto(candidate, matches),
         createdNode = ToNodeDto(node),
     });
 }).RequireAuthorization();
@@ -881,7 +973,7 @@ static object ToProgressDto(ProgressItem p) => new
     sameTopicEvents = Read<List<SourceRef>>(p.SameTopicJson) ?? [],
 };
 
-static object ToIngestCandidateDto(IngestCandidate c) => new
+static object ToIngestCandidateDto(IngestCandidate c, IReadOnlyList<DedupeMatch>? matches = null) => new
 {
     c.Id,
     c.TimelineId,
@@ -899,6 +991,16 @@ static object ToIngestCandidateDto(IngestCandidate c) => new
     c.DedupeFingerprint,
     ingestStatus = c.IngestStatus,
     c.CreatedNodeId,
+    dedupeMatches = (matches ?? []).Select(m => new
+    {
+        m.Kind,
+        m.TargetType,
+        m.TargetId,
+        m.Title,
+        m.SourceUrl,
+        m.Score,
+        m.Fingerprint,
+    }),
     c.CreatedAt,
     c.UpdatedAt,
 };
@@ -917,15 +1019,6 @@ static object ToIngestJobDto(IngestJob job) => new
     job.CreatedAt,
     job.UpdatedAt,
 };
-
-static string BuildDedupeFingerprint(string sourceUrl, string? title, DateTime? publishedAt) =>
-    string.Join("|",
-        NormalizeForFingerprint(new Uri(sourceUrl).Host),
-        NormalizeForFingerprint(title ?? ""),
-        publishedAt?.ToString("yyyy-MM-dd") ?? "");
-
-static string NormalizeForFingerprint(string value) =>
-    string.Join(' ', value.ToLowerInvariant().Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
 
 static T? Read<T>(string? json) =>
     string.IsNullOrEmpty(json) ? default : JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));

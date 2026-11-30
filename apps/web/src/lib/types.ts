@@ -100,6 +100,16 @@ export type IngestEvidence = {
   url?: string | null
 }
 
+export type DedupeMatch = {
+  kind: 'exact' | 'same_topic' | string
+  targetType: 'node' | 'candidate' | string
+  targetId: string
+  title?: string | null
+  sourceUrl?: string | null
+  score: number
+  fingerprint?: string | null
+}
+
 export type IngestCandidate = {
   id: string
   timelineId: string
@@ -115,8 +125,39 @@ export type IngestCandidate = {
   confidence: number
   extractionVersion: string
   dedupeFingerprint?: string | null
+  dedupeMatches?: DedupeMatch[]
   ingestStatus: 'candidate' | 'confirmed' | 'rejected'
   createdNodeId?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type IngestJobStatus = 'queued' | 'running' | 'completed' | 'failed'
+
+export type BootstrapFailure = {
+  url: string
+  error: string
+}
+
+export type BootstrapJobMetrics = {
+  discovered: number
+  processed: number
+  created: number
+  skipped: number
+  failed: number
+  failures: BootstrapFailure[]
+}
+
+export type IngestJob = {
+  id: string
+  ownerId: string
+  timelineId: string
+  officialSiteUrl: string
+  status: IngestJobStatus | string
+  maxPages: number
+  candidateCount: number
+  metrics: BootstrapJobMetrics | null
+  errorMessage?: string | null
   createdAt: string
   updatedAt: string
 }

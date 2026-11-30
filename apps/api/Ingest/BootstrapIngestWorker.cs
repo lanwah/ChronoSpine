@@ -13,6 +13,15 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Bootstrap ingest worker started.");
+        try
+        {
+            await ReclaimInterruptedJobsAsync(stoppingToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Failed to reclaim interrupted bootstrap jobs.");
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -33,6 +42,31 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
         logger.LogInformation("Bootstrap ingest worker stopped.");
     }
 
+    /// <summary>
+    /// Jobs left in <c>running</c> after process crash/restart would never be picked again
+    /// (worker only dequeues <c>queued</c>). Requeue them on startup.
+    /// </summary>
+    private async Task ReclaimInterruptedJobsAsync(CancellationToken cancellationToken)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChronoSpineDbContext>();
+        var interrupted = await db.IngestJobs
+            .Where(x => x.Status == "running")
+            .ToListAsync(cancellationToken);
+        if (interrupted.Count == 0) return;
+
+        var now = DateTime.UtcNow;
+        foreach (var job in interrupted)
+        {
+            job.Status = "queued";
+            job.ErrorMessage = null;
+            job.UpdatedAt = now;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogWarning("Requeued {Count} interrupted bootstrap job(s) left in running state.", interrupted.Count);
+    }
+
     private async Task ProcessNextJobAsync(CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
@@ -46,7 +80,10 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
             .FirstOrDefaultAsync(x => x.Status == "queued", cancellationToken);
         if (job is null) return;
 
+        var startCandidateCount = job.CandidateCount;
         job.Status = "running";
+        job.ErrorMessage = null;
+        job.MetricsJson = JsonSerializer.Serialize(new BootstrapMetrics(), MetricsJsonOpts);
         job.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -60,20 +97,29 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
                 .Select(x => x.SourceUrl)
                 .ToListAsync(cancellationToken);
             var seen = new HashSet<string>(existingSources, StringComparer.OrdinalIgnoreCase);
-            var metrics = new BootstrapMetrics();
+            var metrics = new BootstrapMetrics { Discovered = urls.Count };
+            await PersistProgressAsync(db, job, metrics, startCandidateCount, cancellationToken);
 
             foreach (var url in urls)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (!await IsStillRunningAsync(db, job.Id, cancellationToken))
+                {
+                    logger.LogInformation("Bootstrap job {JobId} was interrupted; aborting current pass.", job.Id);
+                    return;
+                }
+
                 metrics.Processed += 1;
 
                 if (!seen.Add(url))
                 {
                     metrics.Skipped += 1;
+                    await PersistProgressAsync(db, job, metrics, startCandidateCount, cancellationToken);
                     continue;
                 }
 
                 UrlIngestExtractionResult? extraction = null;
+                string? lastError = null;
                 for (var attempt = 1; attempt <= 2; attempt += 1)
                 {
                     try
@@ -81,15 +127,22 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
                         extraction = await extractor.ExtractAsync(url, cancellationToken);
                         break;
                     }
-                    catch when (attempt < 2)
+                    catch (Exception ex) when (attempt < 2)
                     {
+                        lastError = TruncateError(ex.Message);
                         await Task.Delay(RetryDelay, cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = TruncateError(ex.Message);
                     }
                 }
 
                 if (extraction is null)
                 {
                     metrics.Failed += 1;
+                    metrics.Failures.Add(new BootstrapFailureDto(url, lastError ?? "extraction failed"));
+                    await PersistProgressAsync(db, job, metrics, startCandidateCount, cancellationToken);
                     continue;
                 }
 
@@ -107,7 +160,7 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
                     EvidenceJson = JsonSerializer.Serialize(extraction.Evidence),
                     Confidence = extraction.Confidence,
                     ExtractionVersion = IngestServiceCollectionExtensions.ResolveExtractionVersion(extractor),
-                    DedupeFingerprint = BuildDedupeFingerprint(url, extraction.Title, extraction.PublishedAtNormalized),
+                    DedupeFingerprint = IngestDedupe.BuildFingerprint(url, extraction.Title, extraction.PublishedAtNormalized),
                     IngestStatus = "candidate",
                     PayloadJson = "{}",
                     CreatedAt = DateTime.UtcNow,
@@ -115,32 +168,68 @@ public sealed class BootstrapIngestWorker(IServiceScopeFactory scopeFactory, ILo
                 };
                 db.IngestCandidates.Add(candidate);
                 metrics.Created += 1;
+                await PersistProgressAsync(db, job, metrics, startCandidateCount, cancellationToken);
             }
 
-            job.CandidateCount += metrics.Created;
+            if (!await IsStillRunningAsync(db, job.Id, cancellationToken))
+            {
+                logger.LogInformation("Bootstrap job {JobId} was interrupted before completion write.", job.Id);
+                return;
+            }
+
+            job.CandidateCount = startCandidateCount + metrics.Created;
             job.Status = "completed";
-            job.MetricsJson = JsonSerializer.Serialize(metrics);
+            job.MetricsJson = JsonSerializer.Serialize(metrics, MetricsJsonOpts);
+            job.ErrorMessage = null;
             job.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex)
         {
+            if (!await IsStillRunningAsync(db, job.Id, CancellationToken.None))
+            {
+                logger.LogWarning(ex, "Bootstrap job {JobId} failed after interrupt; leaving requeued status.", job.Id);
+                return;
+            }
+
             job.Status = "failed";
-            job.ErrorMessage = ex.Message;
+            job.ErrorMessage = TruncateError(ex.Message);
             job.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
             logger.LogError(ex, "Bootstrap ingest job {JobId} failed.", job.Id);
         }
     }
 
-    private static string BuildDedupeFingerprint(string sourceUrl, string? title, DateTime? publishedAt) =>
-        string.Join("|",
-            NormalizeForFingerprint(new Uri(sourceUrl).Host),
-            NormalizeForFingerprint(title ?? ""),
-            publishedAt?.ToString("yyyy-MM-dd") ?? "");
+    private static async Task<bool> IsStillRunningAsync(
+        ChronoSpineDbContext db,
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        var status = await db.IngestJobs.AsNoTracking()
+            .Where(x => x.Id == jobId)
+            .Select(x => x.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+        return string.Equals(status, "running", StringComparison.OrdinalIgnoreCase);
+    }
 
-    private static string NormalizeForFingerprint(string value) =>
-        string.Join(' ', value.ToLowerInvariant().Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+    private static async Task PersistProgressAsync(
+        ChronoSpineDbContext db,
+        IngestJob job,
+        BootstrapMetrics metrics,
+        int startCandidateCount,
+        CancellationToken cancellationToken)
+    {
+        job.CandidateCount = startCandidateCount + metrics.Created;
+        job.MetricsJson = JsonSerializer.Serialize(metrics, MetricsJsonOpts);
+        job.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static readonly JsonSerializerOptions MetricsJsonOpts = new(JsonSerializerDefaults.Web);
+
+    private static string TruncateError(string message) =>
+        message.Length <= 400 ? message : message[..400] + "…";
+
 }
 
 internal sealed class BootstrapUrlDiscoverer(HttpClient http)
@@ -210,8 +299,12 @@ internal sealed class BootstrapUrlDiscoverer(HttpClient http)
 
 internal sealed class BootstrapMetrics
 {
+    public int Discovered { get; set; }
     public int Processed { get; set; }
     public int Created { get; set; }
     public int Skipped { get; set; }
     public int Failed { get; set; }
+    public List<BootstrapFailureDto> Failures { get; set; } = [];
 }
+
+internal sealed record BootstrapFailureDto(string Url, string Error);

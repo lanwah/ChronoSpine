@@ -33,6 +33,10 @@
   - 能力：`Llm:Provider` 切换 OpenAI Chat Completions / Anthropic Messages；Local 回退；统一 JSON schema 抽取
   - DoD：配置驱动接线；无 Key 时仍可用本地抽取；失败可回退本地
 
+- [x] **TODO-506**（依赖：TODO-502/503）— 去重与同题聚合规则首版
+  - 能力：域名+标题归一+日期指纹；同域+近日期+标题相似度同题；确认前提示；精确匹配合并同题来源
+  - DoD：`IngestDedupe` + 候选 `dedupeMatches`；确认 `merged_same_topic` / `created`；前端确认对话框提示
+
 ## 验收
 
 - 输入官网地址可以触发 bootstrap 任务并看到候选计数

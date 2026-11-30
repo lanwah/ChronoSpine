@@ -5,10 +5,10 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 
 ## 当前状态
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
-- LLM 采集链路 501–504 已落地；双协议抽取器已接线（OpenAI / Anthropic / Local）。
-- 默认 `Llm:Provider=Local`（无 Key 也可跑）；配置 Key 后按协议调用真实模型。
+- LLM 采集 501–504、候选质量提示、Bootstrap 任务面板已落地；双协议抽取器已接线。
+- 去重/同题聚合首版：指纹精确匹配合并同题，相似匹配确认前提示并写入同题引用。
+- URL 采集候选：编辑表单在卡片下方展开；保存有「保存中… / 已保存」反馈，失败信息显示在编辑区旁。
 - 方案与协议说明：[docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10。
-- 技术栈：Vite+React+TS / ASP.NET Core Minimal APIs / EF Core + SQLite（后期升 PG）。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -17,9 +17,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 抽取输出统一内部 JSON schema（与厂商协议解耦）；失败可回退本地 HTML 抽取。
 
 ## 待办
-- [ ] 增加候选质量策略：低置信候选高亮、关键字段缺失禁确认的前端提示细化
-- [ ] 增加 Bootstrap 可视化任务面板：显示队列状态、已发现 URL 数、失败明细与重试入口
-- [ ] 去重与同题聚合规则首版（原 roadmap TODO-505 语义，编号顺延）
+- （当前无未完成看板项；后续增强可再列入）
 
 已完成记录 → [plans/done.md](plans/done.md)
 
@@ -29,4 +27,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-复制 `apps/api/appsettings.local.json.example` → `appsettings.local.json`，填入 Provider/ApiKey/BaseUrl/Model 后重启 API，用「URL采集」跑通真实抽取并确认入轴。
+在编辑页打开「URL 采集候选」，点「保存候选编辑」确认出现「已保存」反馈；再验收去重提示与同题合并后决定下一增强方向。

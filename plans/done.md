@@ -48,3 +48,11 @@
 - 2026-11-29 — 完成 TODO-504：`bootstrap` 异步执行器上线，支持任务状态流转、候选计数回写、失败重试与任务查询 API（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
 - 2026-11-29 — 完成双协议 LLM 抽取：OpenAI Chat Completions + Anthropic Messages，按 `Llm:Provider` 配置切换，默认 Local 回退（见 [docs/llm-ingestion-roadmap.md](../docs/llm-ingestion-roadmap.md) §10）。
 - 2026-11-30 — API 支持本机覆盖配置：`appsettings.local.json`（gitignore）+ `appsettings.local.json.example`；合并顺序 defaults ← local ← env。
+- 2026-11-30 — 本机 Anthropic/LongCat 真实抽取验收通过：`/api/ingest/node` 产出 `llm-anthropic-LongCat-2.5-v1` 候选，补 `publishedAtNormalized` 后确认入轴。
+- 2026-11-30 — 候选质量前端：`ingestCandidateQuality` 对齐确认门槛与置信度分档；低置信高亮、缺字段禁确认并提示原因。
+- 2026-11-30 — Bootstrap 可视化任务面板：`BootstrapDialog` + metrics（discovered/failures）+ `POST /api/ingest/jobs/{id}/retry`。
+- 2026-11-30 — 去重/同题聚合首版：`IngestDedupe` 指纹+相似度；确认时精确匹配合并同题，相似匹配写入同题引用并前端提示。
+- 2026-11-30 — 修复 Bootstrap：进程重启后 `running` 任务无人认领；启动时自动重新排队，UI 支持对卡住的执行中任务「重新排队」。
+- 2026-11-30 — Bootstrap 运行中逐步回写 discovered/processed/候选数；「重新排队」可中断当前执行并重跑。
+- 2026-11-30 — 修复 URL 采集候选「编辑」看似无反应：编辑表单改在对应卡片下方展开并自动滚入视口。
+- 2026-11-30 — 修复「保存候选编辑」无反馈：按钮显示保存中/已保存，成功与错误提示改在编辑区旁可见。

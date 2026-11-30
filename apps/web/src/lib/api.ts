@@ -1,7 +1,9 @@
+import { normalizeBootstrapMetrics } from './bootstrapMetrics'
 import type {
   AuthResponse,
   AuthUser,
   IngestCandidate,
+  IngestJob,
   NodeInput,
   ProgressInput,
   ShareLinkInfo,
@@ -243,4 +245,67 @@ export async function rejectIngestCandidate(candidateId: string): Promise<void> 
       body: JSON.stringify({ candidateId, action: 'reject' }),
     }),
   )
+}
+
+export async function startBootstrapIngest(
+  timelineId: string,
+  officialSiteUrl: string,
+  maxPages?: number,
+): Promise<{ jobId: string; status: string }> {
+  return readJson(
+    await apiFetch('/api/ingest/bootstrap', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ timelineId, officialSiteUrl, maxPages }),
+    }),
+  )
+}
+
+export async function listIngestJobs(timelineId: string): Promise<IngestJob[]> {
+  const rows = await readJson<RawIngestJob[]>(await apiFetch(`/api/timelines/${timelineId}/ingest/jobs`))
+  return rows.map(normalizeIngestJob)
+}
+
+export async function getIngestJob(jobId: string): Promise<IngestJob> {
+  return normalizeIngestJob(await readJson<RawIngestJob>(await apiFetch(`/api/ingest/jobs/${jobId}`)))
+}
+
+export async function retryIngestJob(jobId: string): Promise<IngestJob> {
+  return normalizeIngestJob(
+    await readJson<RawIngestJob>(
+      await apiFetch(`/api/ingest/jobs/${jobId}/retry`, {
+        method: 'POST',
+      }),
+    ),
+  )
+}
+
+type RawIngestJob = {
+  id: string
+  ownerId: string
+  timelineId: string
+  officialSiteUrl: string
+  status: string
+  maxPages: number
+  candidateCount: number
+  metrics?: unknown
+  errorMessage?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+function normalizeIngestJob(row: RawIngestJob): IngestJob {
+  return {
+    id: row.id,
+    ownerId: row.ownerId,
+    timelineId: row.timelineId,
+    officialSiteUrl: row.officialSiteUrl,
+    status: row.status,
+    maxPages: row.maxPages,
+    candidateCount: row.candidateCount,
+    metrics: normalizeBootstrapMetrics(row.metrics),
+    errorMessage: row.errorMessage,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
 }
