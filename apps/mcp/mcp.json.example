@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "chronospine": {
+      "command": "pnpm",
+      "args": ["--dir", "<REPO_ROOT>/apps/mcp", "start"],
+      "env": {
+        "CHRONOSPINE_API_BASE": "http://localhost:5154",
+        "CHRONOSPINE_TOKEN": "<JWT from POST /api/auth/login>"
+      }
+    }
+  }
+}

@@ -9,6 +9,8 @@
     "test:web": "pnpm --dir apps/web test:run",
     "dev:api": "dotnet run --project apps/api/ChronoSpine.Api.csproj",
     "test:api": "dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj",
+    "dev:mcp": "pnpm --dir apps/mcp start",
+    "typecheck:mcp": "pnpm --dir apps/mcp typecheck",
     "lint": "pnpm lint:web",
     "test": "pnpm test:web && pnpm test:api"
   }

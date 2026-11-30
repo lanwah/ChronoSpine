@@ -8,7 +8,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
 - 会话采集：联网后合成**节点草稿**（UI 隐藏 tool 原文）；工具轮次用尽强制再整理一轮。
 - 智能采集：DDG `uddg=` 解包、话题回退、并行短抓取 + 8k 语料、Timeout 默认 120。
-- 方案见 [plans/session-ingest.md](plans/session-ingest.md)；协议见 [docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10–11。
+- Agent 候选 REST + 薄 MCP 已落地：`POST /api/ingest/candidates`；`apps/mcp` 提供 `list_timelines` / `submit_candidates` / `list_candidates`（见 [plans/agent-ingest.md](plans/agent-ingest.md) §8）。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -16,6 +16,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - LLM 协议：**同时支持 OpenAI Chat Completions 与 Anthropic Messages**，由 `Llm:Provider` 切换；`Local` 为无 LLM 回退。
 - 抽取输出统一内部 JSON schema（与厂商协议解耦）；失败可回退本地 HTML 抽取。
 - 会话采集：聊天可 `search`/`fetch_urls`；与「生成候选」分步；`sourceType=session`；顶栏统一「采集」下拉入口（见 [plans/session-ingest.md](plans/session-ingest.md) §0）。
+- Agent 挂候选：REST 批量提交 + `sourceType=agent`；无网页允许 `agent://` 伪 URI但必须有证据；Cursor 经 `apps/mcp` 挂载（见 [plans/agent-ingest.md](plans/agent-ingest.md) §0 / §8）。
 
 ## 待办
 - （当前无未完成看板项）
@@ -28,4 +29,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-打开「采集 → 会话采集」，填主题开聊：确认助手回复是节点草稿（非搜索列表），再点「生成候选」入池。
+按 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md) 挂上 Cursor MCP，用 `list_timelines` → `submit_candidates` 试挂候选，再在 Web 候选池确认入轴。

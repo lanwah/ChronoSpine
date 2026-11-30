@@ -245,6 +245,47 @@ app.MapPost("/api/ingest/analyze", async (
     }
 }).RequireAuthorization();
 
+app.MapPost("/api/ingest/candidates", async (
+    AgentCandidatesInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, input.TimelineId);
+    if (access.Error is not null) return access.Error;
+
+    if (!string.IsNullOrWhiteSpace(input.SourceType)
+        && !AgentCandidateIngest.IsAgentSource(input.SourceType))
+        return Results.BadRequest(new { error = "sourceType 首版仅支持 agent" });
+
+    try
+    {
+        var created = AgentCandidateIngest.Materialize(
+            db,
+            input.TimelineId,
+            input.Provenance,
+            input.Events ?? []);
+        await TouchTimelineAsync(db, input.TimelineId);
+        await db.SaveChangesAsync();
+
+        var nodes = await db.Nodes.Where(x => x.TimelineId == input.TimelineId).ToListAsync();
+        var peers = await db.IngestCandidates
+            .Where(x => x.TimelineId == input.TimelineId)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(100)
+            .ToListAsync();
+
+        return Results.Ok(new
+        {
+            createdCount = created.Count,
+            candidates = created.Select(c => ToIngestCandidateDto(c, IngestDedupe.FindMatches(c, nodes, peers))),
+        });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+}).RequireAuthorization();
+
 app.MapPost("/api/ingest/node", async (
     NodeIngestInput input,
     ClaimsPrincipal principal,
@@ -567,6 +608,13 @@ app.MapPost("/api/ingest/confirm", async (
         .ToList();
 
     var sameDayCount = nodes.Count(x => x.OccurredAt.Date == candidate.PublishedAtNormalized.Value.Date);
+    var eventSource = AgentCandidateIngest.IsAgentSource(candidate.SourceType)
+        ? AgentCandidateIngest.BuildEventSource(candidate, evidence)
+        : new SourceRef(
+            candidate.SourceUrl,
+            null,
+            candidate.SourceUrl,
+            candidate.PublishedAtNormalized);
     var node = new EventNode
     {
         TimelineId = candidate.TimelineId,
@@ -577,11 +625,7 @@ app.MapPost("/api/ingest/confirm", async (
         Description = candidate.ProposedDescription,
         Importance = "normal",
         TagsJson = string.IsNullOrWhiteSpace(candidate.ProposedTagsJson) ? "[]" : candidate.ProposedTagsJson,
-        EventSourceJson = JsonSerializer.Serialize(new SourceRef(
-            candidate.SourceUrl,
-            null,
-            candidate.SourceUrl,
-            candidate.PublishedAtNormalized)),
+        EventSourceJson = JsonSerializer.Serialize(eventSource),
         SameTopicJson = JsonSerializer.Serialize(sameTopicSeed),
     };
     db.Nodes.Add(node);
@@ -1222,6 +1266,11 @@ public sealed record LoginInput(string Email, string Password);
 public sealed record BootstrapIngestInput(string TimelineId, string OfficialSiteUrl, int? MaxPages);
 public sealed record NodeIngestInput(string TimelineId, string NodeUrl);
 public sealed record AnalyzeIngestInput(string TimelineId, string? SourceUrl, string? Topic);
+public sealed record AgentCandidatesInput(
+    string TimelineId,
+    string? SourceType,
+    AgentProvenanceInput? Provenance,
+    List<AgentEventInput>? Events);
 public sealed record ConfirmIngestInput(string CandidateId, string Action);
 public sealed record CreateIngestSessionInput(string TimelineId, string? Topic);
 public sealed record IngestSessionMessageInput(string Content);

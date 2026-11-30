@@ -534,6 +534,29 @@ textarea.input {
   box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.12);
 }
 
+.ingest-candidate__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.ingest-source-badge {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #0f766e;
+  background: color-mix(in srgb, #0d9488 16%, transparent);
+}
+
+.ingest-source-badge--session {
+  color: #1d4ed8;
+  background: color-mix(in srgb, #3b82f6 16%, transparent);
+}
+
 .ingest-candidate__head {
   display: flex;
   align-items: center;

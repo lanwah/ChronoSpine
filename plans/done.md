@@ -62,3 +62,7 @@
 - 2026-11-30 — 修复智能采集纯话题失败：DDG `//` 链接解包 + 无搜索命中时话题回退，避免短话题误报「文本不足」。
 - 2026-11-30 — 缓解智能采集 LLM 超时：并行短抓取、语料收紧、TimeoutSeconds 默认 120、前端解析错误 JSON。
 - 2026-11-30 — 会话采集改为「联网 → 整理节点草稿」：强化 chat prompt、工具后合成 hint、用尽强制整理；UI 隐藏 tool 气泡（见 [plans/session-ingest.md](session-ingest.md) §7）。
+- 2026-11-30 — 确认 Agent 候选提交方案（REST 首版 / 无 URL 用 `agent://`+证据）：[plans/agent-ingest.md](agent-ingest.md)。
+- 2026-11-30 — 落地 Agent 候选 REST：`POST /api/ingest/candidates` + 确认 EventSource + 候选池 Agent 徽章（见 [plans/agent-ingest.md](agent-ingest.md)）。
+- 2026-11-30 — 薄 MCP：`apps/mcp`（`list_timelines` / `submit_candidates` / `list_candidates`）+ [mcp.json.example](../apps/mcp/mcp.json.example)。
+- 2026-11-30 — 补充 MCP 使用说明：[docs/mcp-agent-ingest.md](../docs/mcp-agent-ingest.md)。

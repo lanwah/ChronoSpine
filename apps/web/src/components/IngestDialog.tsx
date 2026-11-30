@@ -15,6 +15,10 @@ import {
 } from '../lib/ingestCandidateQuality'
 import type { DedupeMatch, IngestCandidate } from '../lib/types'
 
+function isHttpSourceUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url)
+}
+
 function formatDedupeHint(matches: DedupeMatch[] | undefined): string | null {
   if (!matches || matches.length === 0) return null
   const exactNode = matches.find((m) => m.kind === 'exact' && m.targetType === 'node')
@@ -342,7 +346,23 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
                         {(row.confidence * 100).toFixed(0)}% · {quality.confidenceLabel}
                       </span>
                     </div>
-                    <p className="meta">{row.sourceUrl}</p>
+                    <p className="meta ingest-candidate__source">
+                      {row.sourceType === 'agent' ? (
+                        <span className="ingest-source-badge" title="外部 Agent 提交">
+                          Agent
+                        </span>
+                      ) : null}
+                      {row.sourceType === 'session' ? (
+                        <span className="ingest-source-badge ingest-source-badge--session">会话</span>
+                      ) : null}
+                      {isHttpSourceUrl(row.sourceUrl) ? (
+                        <a href={row.sourceUrl} target="_blank" rel="noreferrer">
+                          {row.sourceUrl}
+                        </a>
+                      ) : (
+                        <span>{row.sourceUrl}</span>
+                      )}
+                    </p>
                     <p className="meta">
                       时间：{row.publishedAtNormalized ? new Date(row.publishedAtNormalized).toLocaleString() : '未识别'}
                     </p>

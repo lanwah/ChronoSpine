@@ -136,7 +136,7 @@ public sealed class IngestCandidate
     public string TimelineId { get; set; } = "";
     public Timeline Timeline { get; set; } = null!;
     public string SourceUrl { get; set; } = "";
-    /// <summary>official | media | social | filing | session | other</summary>
+    /// <summary>official | media | social | filing | session | agent | other</summary>
     public string SourceType { get; set; } = "official";
     public string? PublishedAtRaw { get; set; }
     public DateTime? PublishedAtNormalized { get; set; }
