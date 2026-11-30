@@ -47,3 +47,4 @@
 - 2026-11-29 — 完成 TODO-503：编辑页新增“URL采集”候选弹窗，支持候选编辑、确认入轴、拒绝（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
 - 2026-11-29 — 完成 TODO-504：`bootstrap` 异步执行器上线，支持任务状态流转、候选计数回写、失败重试与任务查询 API（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
 - 2026-11-29 — 完成双协议 LLM 抽取：OpenAI Chat Completions + Anthropic Messages，按 `Llm:Provider` 配置切换，默认 Local 回退（见 [docs/llm-ingestion-roadmap.md](../docs/llm-ingestion-roadmap.md) §10）。
+- 2026-11-30 — API 支持本机覆盖配置：`appsettings.local.json`（gitignore）+ `appsettings.local.json.example`；合并顺序 defaults ← local ← env。

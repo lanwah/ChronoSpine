@@ -1,0 +1,11 @@
+{
+  "Llm": {
+    "Provider": "Anthropic",
+    "ApiKey": "YOUR_ANTHROPIC_AUTH_TOKEN",
+    "BaseUrl": "https://api.longcat.chat/anthropic",
+    "Model": "LongCat-2.5[1M]",
+    "TimeoutSeconds": 60,
+    "MaxContentChars": 12000,
+    "FallbackToLocalOnError": true
+  }
+}

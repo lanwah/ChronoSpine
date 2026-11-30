@@ -88,7 +88,7 @@ dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 
 ## LLM ingest (optional)
 
-URL / bootstrap ingest can use an LLM for structured extraction. Configure `Llm` in `apps/api/appsettings.json` (or env `Llm__*`):
+URL / bootstrap ingest can use an LLM for structured extraction.
 
 | Provider | Protocol |
 |----------|----------|
@@ -96,7 +96,15 @@ URL / bootstrap ingest can use an LLM for structured extraction. Configure `Llm`
 | `OpenAI` | Chat Completions (`/chat/completions`, Bearer) |
 | `Anthropic` | Messages (`/v1/messages`, `x-api-key`) |
 
-Set `Llm:ApiKey` and choose `Provider`. Leave `BaseUrl` / `Model` empty for defaults (`gpt-4o-mini` / `claude-sonnet-4-5`). OpenAI-compatible gateways: keep `Provider=OpenAI` and override `BaseUrl` + `Model`. Details: [docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10.
+**Local overrides (recommended for API keys):**
+
+```powershell
+Copy-Item apps/api/appsettings.local.json.example apps/api/appsettings.local.json
+# edit apps/api/appsettings.local.json — fill ApiKey / Provider / BaseUrl / Model
+```
+
+Merge order: `appsettings.json` ← `appsettings.local.json` ← env (`Llm__*`).  
+`appsettings.local.json` is gitignored; do not commit secrets. Details: [docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10.
 
 ## Data notes
 

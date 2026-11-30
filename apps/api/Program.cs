@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+// Local overrides (gitignored): defaults ← appsettings.local.json ← env
+builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddDbContext<ChronoSpineDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ChronoSpine")));

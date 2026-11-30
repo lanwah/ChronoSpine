@@ -155,21 +155,32 @@
 | `Anthropic` | Messages（`POST {BaseUrl}/v1/messages`，`x-api-key` + `anthropic-version`） | `https://api.anthropic.com` | `claude-sonnet-4-5` |
 | `Local` | 不调用 LLM，使用本地 HTML 抽取占位 | — | — |
 
-配置节（`apps/api/appsettings.json` / 环境变量 `Llm__*`）：
+配置优先级：`appsettings.json`（默认可提交）← `appsettings.local.json`（本机覆盖，gitignore）← 环境变量 `Llm__*`。
+
+生成本机覆盖：
+
+```powershell
+Copy-Item apps/api/appsettings.local.json.example apps/api/appsettings.local.json
+```
+
+`appsettings.local.json.example` 仅作模板，**不参与运行**。本机文件示例：
 
 ```json
-"Llm": {
-  "Provider": "OpenAI",
-  "ApiKey": "",
-  "BaseUrl": "",
-  "Model": "",
-  "TimeoutSeconds": 60,
-  "MaxContentChars": 12000,
-  "FallbackToLocalOnError": true
+{
+  "Llm": {
+    "Provider": "Anthropic",
+    "ApiKey": "YOUR_TOKEN",
+    "BaseUrl": "https://api.longcat.chat/anthropic",
+    "Model": "LongCat-2.5[1M]",
+    "TimeoutSeconds": 60,
+    "MaxContentChars": 12000,
+    "FallbackToLocalOnError": true
+  }
 }
 ```
 
 - `ApiKey` 为空或 `Provider=Local` 时走本地抽取。
-- OpenAI 兼容网关：把 `Provider` 设为 `OpenAI`，并改 `BaseUrl` / `Model`。
-- 抽取输出统一为内部 JSON schema（title / summary / publishedAt* / confidence / tags / evidenceSnippets），与厂商协议解耦。
+- OpenAI 兼容网关：`Provider=OpenAI`，并改 `BaseUrl` / `Model`。
+- 抽取输出统一为内部 JSON schema，与厂商协议解耦。
 - 失败时可按 `FallbackToLocalOnError` 回退本地抽取。
+- **禁止**把真实 Key 写进可提交的 `appsettings.json`。

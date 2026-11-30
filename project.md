@@ -29,4 +29,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-在本机配置 `Llm:Provider`（`OpenAI` 或 `Anthropic`）与 `Llm:ApiKey`，用「URL采集」对真实页面跑通一次抽取并确认入轴。
+复制 `apps/api/appsettings.local.json.example` → `appsettings.local.json`，填入 Provider/ApiKey/BaseUrl/Model 后重启 API，用「URL采集」跑通真实抽取并确认入轴。
