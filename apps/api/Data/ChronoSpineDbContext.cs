@@ -8,6 +8,8 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
     public DbSet<EventNode> Nodes => Set<EventNode>();
     public DbSet<ProgressItem> ProgressItems => Set<ProgressItem>();
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
+    public DbSet<IngestCandidate> IngestCandidates => Set<IngestCandidate>();
+    public DbSet<IngestJob> IngestJobs => Set<IngestJob>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -18,15 +20,23 @@ public sealed class ChronoSpineDbContext(DbContextOptions<ChronoSpineDbContext> 
         model.Entity<EventNode>().HasKey(x => x.Id);
         model.Entity<ProgressItem>().HasKey(x => x.Id);
         model.Entity<ShareLink>().HasKey(x => x.Id);
+        model.Entity<IngestCandidate>().HasKey(x => x.Id);
+        model.Entity<IngestJob>().HasKey(x => x.Id);
         model.Entity<User>().HasMany(x => x.Timelines).WithOne(x => x.Owner).HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Timeline>().HasMany(x => x.Phases).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.Nodes).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Timeline>().HasMany(x => x.ShareLinks).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<Timeline>().HasMany(x => x.IngestCandidates).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<Timeline>().HasMany(x => x.IngestJobs).WithOne(x => x.Timeline).HasForeignKey(x => x.TimelineId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasMany(x => x.Progress).WithOne(x => x.Node).HasForeignKey(x => x.NodeId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<EventNode>().HasIndex(x => new { x.TimelineId, x.OccurredAt, x.SameDayOrder });
         model.Entity<ShareLink>().HasIndex(x => x.Token).IsUnique();
         model.Entity<ShareLink>().HasIndex(x => x.TimelineId).IsUnique();
         model.Entity<Timeline>().HasIndex(x => x.OwnerId);
+        model.Entity<IngestCandidate>().HasIndex(x => new { x.TimelineId, x.IngestStatus, x.CreatedAt });
+        model.Entity<IngestCandidate>().HasIndex(x => x.DedupeFingerprint);
+        model.Entity<IngestJob>().HasIndex(x => new { x.TimelineId, x.Status, x.CreatedAt });
+        model.Entity<IngestJob>().HasIndex(x => x.OwnerId);
     }
 }
 
@@ -58,6 +68,8 @@ public sealed class Timeline
     public List<TimelinePhase> Phases { get; set; } = [];
     public List<EventNode> Nodes { get; set; } = [];
     public List<ShareLink> ShareLinks { get; set; } = [];
+    public List<IngestCandidate> IngestCandidates { get; set; } = [];
+    public List<IngestJob> IngestJobs { get; set; } = [];
 }
 
 public sealed class ShareLink
@@ -110,4 +122,47 @@ public sealed class ProgressItem
     public string? Summary { get; set; }
     public string? EventSourceJson { get; set; }
     public string SameTopicJson { get; set; } = "[]";
+}
+
+public sealed class IngestCandidate
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string SourceUrl { get; set; } = "";
+    /// <summary>official | media | social | filing | other</summary>
+    public string SourceType { get; set; } = "official";
+    public string? PublishedAtRaw { get; set; }
+    public DateTime? PublishedAtNormalized { get; set; }
+    public string? ProposedTitle { get; set; }
+    public string? ProposedSummary { get; set; }
+    public string? ProposedDescription { get; set; }
+    public string ProposedTagsJson { get; set; } = "[]";
+    public string EvidenceJson { get; set; } = "[]";
+    public double Confidence { get; set; }
+    public string ExtractionVersion { get; set; } = "todo-501";
+    public string? DedupeFingerprint { get; set; }
+    /// <summary>candidate | confirmed | rejected</summary>
+    public string IngestStatus { get; set; } = "candidate";
+    public string? CreatedNodeId { get; set; }
+    public string PayloadJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class IngestJob
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string OwnerId { get; set; } = "";
+    public string TimelineId { get; set; } = "";
+    public Timeline Timeline { get; set; } = null!;
+    public string OfficialSiteUrl { get; set; } = "";
+    /// <summary>queued | running | completed | failed</summary>
+    public string Status { get; set; } = "queued";
+    public int MaxPages { get; set; } = 100;
+    public int CandidateCount { get; set; }
+    public string MetricsJson { get; set; } = "{}";
+    public string? ErrorMessage { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

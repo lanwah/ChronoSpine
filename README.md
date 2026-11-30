@@ -86,6 +86,18 @@ dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 - UI / data prototypes: [design/](design/)
 - Living board: [project.md](project.md)
 
+## LLM ingest (optional)
+
+URL / bootstrap ingest can use an LLM for structured extraction. Configure `Llm` in `apps/api/appsettings.json` (or env `Llm__*`):
+
+| Provider | Protocol |
+|----------|----------|
+| `Local` (default) | No LLM; HTML heuristic extractor |
+| `OpenAI` | Chat Completions (`/chat/completions`, Bearer) |
+| `Anthropic` | Messages (`/v1/messages`, `x-api-key`) |
+
+Set `Llm:ApiKey` and choose `Provider`. Leave `BaseUrl` / `Model` empty for defaults (`gpt-4o-mini` / `claude-sonnet-4-5`). OpenAI-compatible gateways: keep `Provider=OpenAI` and override `BaseUrl` + `Model`. Details: [docs/llm-ingestion-roadmap.md](docs/llm-ingestion-roadmap.md) §10.
+
 ## Data notes
 
 SQLite is the default for phases 0–4; DB files are gitignored. If a local DB fails to migrate, delete `apps/api/chronospine.db` (and `-shm` / `-wal` if present) and restart the API. The data layer avoids SQLite-specific SQL so a later PostgreSQL move is a dedicated migration, not a connection-string swap.

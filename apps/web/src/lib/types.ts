@@ -94,6 +94,33 @@ export type AuthResponse = {
   user: AuthUser
 }
 
+export type IngestEvidence = {
+  snippet: string
+  locator?: string | null
+  url?: string | null
+}
+
+export type IngestCandidate = {
+  id: string
+  timelineId: string
+  sourceUrl: string
+  sourceType: string
+  publishedAtRaw?: string | null
+  publishedAtNormalized?: string | null
+  proposedTitle?: string | null
+  proposedSummary?: string | null
+  proposedDescription?: string | null
+  proposedTags: string[]
+  evidenceSnippets: IngestEvidence[]
+  confidence: number
+  extractionVersion: string
+  dedupeFingerprint?: string | null
+  ingestStatus: 'candidate' | 'confirmed' | 'rejected'
+  createdNodeId?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export type ShareLinkInfo = {
   token: string
   urlPath: string

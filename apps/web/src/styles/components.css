@@ -350,3 +350,37 @@ textarea.input {
 .view-mode-toggle__btn + .view-mode-toggle__btn {
   border-left: 1px solid var(--border-subtle);
 }
+
+.ingest-candidate-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ingest-candidate {
+  padding: 0.85rem 0.95rem;
+}
+
+.ingest-candidate__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ingest-candidate__actions {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ingest-editor {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.85rem;
+}
+
+.ingest-editor h3 {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+}

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using ChronoSpine.Api.Auth;
 using ChronoSpine.Api.Data;
+using ChronoSpine.Api.Ingest;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -21,6 +22,7 @@ if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32)
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<JwtTokenIssuer>();
 builder.Services.AddSingleton<PasswordHasher<User>>();
+builder.Services.AddChronoSpineIngest(builder.Configuration);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -109,6 +111,227 @@ app.MapGet("/api/me", async (ClaimsPrincipal principal, ChronoSpineDbContext db)
     if (userId is null) return Results.Unauthorized();
     var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId);
     return user is null ? Results.Unauthorized() : Results.Ok(ToUserDto(user));
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/bootstrap", async (
+    BootstrapIngestInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, input.TimelineId);
+    if (access.Error is not null) return access.Error;
+    if (!Uri.TryCreate(input.OfficialSiteUrl, UriKind.Absolute, out _))
+        return Results.BadRequest(new { error = "officialSiteUrl must be a valid absolute URL" });
+
+    var now = DateTime.UtcNow;
+    var job = new IngestJob
+    {
+        OwnerId = access.Timeline!.OwnerId,
+        TimelineId = input.TimelineId,
+        OfficialSiteUrl = input.OfficialSiteUrl.Trim(),
+        MaxPages = input.MaxPages is null || input.MaxPages <= 0 ? 100 : Math.Min(input.MaxPages.Value, 1000),
+        Status = "queued",
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+    db.IngestJobs.Add(job);
+    await db.SaveChangesAsync();
+
+    return Results.Accepted($"/api/ingest/jobs/{job.Id}", new
+    {
+        jobId = job.Id,
+        job.Status,
+        job.TimelineId,
+        job.OfficialSiteUrl,
+        job.MaxPages,
+        job.CreatedAt,
+    });
+}).RequireAuthorization();
+
+app.MapGet("/api/ingest/jobs/{jobId}", async (
+    string jobId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var userId = CurrentUserId(principal);
+    if (userId is null) return Results.Unauthorized();
+    var row = await db.IngestJobs.SingleOrDefaultAsync(x => x.Id == jobId);
+    if (row is null) return Results.NotFound();
+    if (row.OwnerId != userId) return Results.Forbid();
+    return Results.Ok(ToIngestJobDto(row));
+}).RequireAuthorization();
+
+app.MapGet("/api/timelines/{timelineId}/ingest/jobs", async (
+    string timelineId,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, timelineId);
+    if (access.Error is not null) return access.Error;
+    var rows = await db.IngestJobs
+        .Where(x => x.TimelineId == timelineId)
+        .OrderByDescending(x => x.CreatedAt)
+        .Take(20)
+        .ToListAsync();
+    return Results.Ok(rows.Select(ToIngestJobDto));
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/node", async (
+    NodeIngestInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db,
+    IUrlIngestExtractor extractor,
+    CancellationToken cancellationToken) =>
+{
+    var access = await RequireOwnerAsync(db, principal, input.TimelineId);
+    if (access.Error is not null) return access.Error;
+    if (!Uri.TryCreate(input.NodeUrl, UriKind.Absolute, out _))
+        return Results.BadRequest(new { error = "nodeUrl must be a valid absolute URL" });
+
+    UrlIngestExtractionResult extraction;
+    try
+    {
+        extraction = await extractor.ExtractAsync(input.NodeUrl.Trim(), cancellationToken);
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = "failed to fetch or parse nodeUrl", detail = ex.Message });
+    }
+
+    var now = DateTime.UtcNow;
+    var candidate = new IngestCandidate
+    {
+        TimelineId = input.TimelineId,
+        SourceUrl = input.NodeUrl.Trim(),
+        SourceType = "official",
+        IngestStatus = "candidate",
+        Confidence = extraction.Confidence,
+        PublishedAtRaw = extraction.PublishedAtRaw,
+        PublishedAtNormalized = extraction.PublishedAtNormalized,
+        ProposedTitle = extraction.Title,
+        ProposedSummary = extraction.Summary,
+        ProposedDescription = extraction.Description,
+        ProposedTagsJson = JsonSerializer.Serialize(extraction.Tags),
+        EvidenceJson = JsonSerializer.Serialize(extraction.Evidence),
+        PayloadJson = "{}",
+        ExtractionVersion = IngestServiceCollectionExtensions.ResolveExtractionVersion(extractor),
+        DedupeFingerprint = BuildDedupeFingerprint(input.NodeUrl, extraction.Title, extraction.PublishedAtNormalized),
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+    db.IngestCandidates.Add(candidate);
+    await TouchTimelineAsync(db, input.TimelineId);
+    await db.SaveChangesAsync();
+    return Results.Created($"/api/ingest/candidates/{candidate.Id}", ToIngestCandidateDto(candidate));
+}).RequireAuthorization();
+
+app.MapGet("/api/timelines/{timelineId}/ingest/candidates", async (
+    string timelineId,
+    string? status,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, timelineId);
+    if (access.Error is not null) return access.Error;
+
+    var q = db.IngestCandidates.Where(x => x.TimelineId == timelineId);
+    if (!string.IsNullOrWhiteSpace(status))
+        q = q.Where(x => x.IngestStatus == status.Trim().ToLowerInvariant());
+
+    var rows = await q.OrderByDescending(x => x.CreatedAt).Take(100).ToListAsync();
+    return Results.Ok(rows.Select(ToIngestCandidateDto));
+}).RequireAuthorization();
+
+app.MapPut("/api/ingest/candidates/{candidateId}", async (
+    string candidateId,
+    IngestCandidateUpdateInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var candidate = await db.IngestCandidates.SingleOrDefaultAsync(x => x.Id == candidateId);
+    if (candidate is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, candidate.TimelineId);
+    if (access.Error is not null) return access.Error;
+    if (!string.Equals(candidate.IngestStatus, "candidate", StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new { error = "only candidate status can be edited" });
+
+    candidate.ProposedTitle = string.IsNullOrWhiteSpace(input.ProposedTitle) ? candidate.ProposedTitle : input.ProposedTitle.Trim();
+    candidate.ProposedSummary = string.IsNullOrWhiteSpace(input.ProposedSummary) ? null : input.ProposedSummary.Trim();
+    candidate.ProposedDescription = string.IsNullOrWhiteSpace(input.ProposedDescription) ? null : input.ProposedDescription.Trim();
+    candidate.PublishedAtRaw = string.IsNullOrWhiteSpace(input.PublishedAtRaw) ? candidate.PublishedAtRaw : input.PublishedAtRaw.Trim();
+    candidate.PublishedAtNormalized = input.PublishedAtNormalized ?? candidate.PublishedAtNormalized;
+    if (input.ProposedTags is { Length: > 0 })
+        candidate.ProposedTagsJson = JsonSerializer.Serialize(input.ProposedTags.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct());
+    if (input.EvidenceSnippets is { Length: > 0 })
+        candidate.EvidenceJson = JsonSerializer.Serialize(input.EvidenceSnippets.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => new IngestEvidenceDto(x.Trim(), "manual", candidate.SourceUrl)));
+    candidate.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.Ok(ToIngestCandidateDto(candidate));
+}).RequireAuthorization();
+
+app.MapPost("/api/ingest/confirm", async (
+    ConfirmIngestInput input,
+    ClaimsPrincipal principal,
+    ChronoSpineDbContext db) =>
+{
+    var candidate = await db.IngestCandidates.SingleOrDefaultAsync(x => x.Id == input.CandidateId);
+    if (candidate is null) return Results.NotFound();
+    var access = await RequireOwnerAsync(db, principal, candidate.TimelineId);
+    if (access.Error is not null) return access.Error;
+    if (!string.Equals(candidate.IngestStatus, "candidate", StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new { error = "candidate already processed" });
+
+    var action = (input.Action ?? "").Trim().ToLowerInvariant();
+    if (action == "reject")
+    {
+        candidate.IngestStatus = "rejected";
+        candidate.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return Results.Ok(ToIngestCandidateDto(candidate));
+    }
+
+    if (action != "create_or_update")
+        return Results.BadRequest(new { error = "action must be create_or_update or reject" });
+
+    var evidence = Read<List<IngestEvidenceDto>>(candidate.EvidenceJson) ?? [];
+    if (evidence.Count == 0)
+        return Results.BadRequest(new { error = "candidate must include evidence before confirmation" });
+    if (string.IsNullOrWhiteSpace(candidate.ProposedTitle))
+        return Results.BadRequest(new { error = "candidate missing proposedTitle" });
+    if (candidate.PublishedAtNormalized is null)
+        return Results.BadRequest(new { error = "candidate missing publishedAtNormalized" });
+
+    var sameDayCount = await db.Nodes.CountAsync(x =>
+        x.TimelineId == candidate.TimelineId && x.OccurredAt.Date == candidate.PublishedAtNormalized.Value.Date);
+    var node = new EventNode
+    {
+        TimelineId = candidate.TimelineId,
+        OccurredAt = candidate.PublishedAtNormalized.Value,
+        SameDayOrder = sameDayCount,
+        Title = candidate.ProposedTitle.Trim(),
+        Summary = candidate.ProposedSummary,
+        Description = candidate.ProposedDescription,
+        Importance = "normal",
+        TagsJson = string.IsNullOrWhiteSpace(candidate.ProposedTagsJson) ? "[]" : candidate.ProposedTagsJson,
+        EventSourceJson = JsonSerializer.Serialize(new SourceRef(
+            candidate.SourceUrl,
+            null,
+            candidate.SourceUrl,
+            candidate.PublishedAtNormalized)),
+        SameTopicJson = "[]",
+    };
+    db.Nodes.Add(node);
+    candidate.IngestStatus = "confirmed";
+    candidate.CreatedNodeId = node.Id;
+    candidate.UpdatedAt = DateTime.UtcNow;
+    await TouchTimelineAsync(db, candidate.TimelineId);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        candidate = ToIngestCandidateDto(candidate),
+        createdNode = ToNodeDto(node),
+    });
 }).RequireAuthorization();
 
 app.MapPost("/api/seed", async (ClaimsPrincipal principal, ChronoSpineDbContext db) =>
@@ -655,6 +878,52 @@ static object ToProgressDto(ProgressItem p) => new
     sameTopicEvents = Read<List<SourceRef>>(p.SameTopicJson) ?? [],
 };
 
+static object ToIngestCandidateDto(IngestCandidate c) => new
+{
+    c.Id,
+    c.TimelineId,
+    c.SourceUrl,
+    c.SourceType,
+    c.PublishedAtRaw,
+    c.PublishedAtNormalized,
+    proposedTitle = c.ProposedTitle,
+    proposedSummary = c.ProposedSummary,
+    proposedDescription = c.ProposedDescription,
+    proposedTags = Read<string[]>(c.ProposedTagsJson) ?? [],
+    evidenceSnippets = Read<List<IngestEvidenceDto>>(c.EvidenceJson) ?? [],
+    c.Confidence,
+    c.ExtractionVersion,
+    c.DedupeFingerprint,
+    ingestStatus = c.IngestStatus,
+    c.CreatedNodeId,
+    c.CreatedAt,
+    c.UpdatedAt,
+};
+
+static object ToIngestJobDto(IngestJob job) => new
+{
+    job.Id,
+    job.OwnerId,
+    job.TimelineId,
+    job.OfficialSiteUrl,
+    job.Status,
+    job.MaxPages,
+    job.CandidateCount,
+    metrics = Read<object>(job.MetricsJson),
+    job.ErrorMessage,
+    job.CreatedAt,
+    job.UpdatedAt,
+};
+
+static string BuildDedupeFingerprint(string sourceUrl, string? title, DateTime? publishedAt) =>
+    string.Join("|",
+        NormalizeForFingerprint(new Uri(sourceUrl).Host),
+        NormalizeForFingerprint(title ?? ""),
+        publishedAt?.ToString("yyyy-MM-dd") ?? "");
+
+static string NormalizeForFingerprint(string value) =>
+    string.Join(' ', value.ToLowerInvariant().Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+
 static T? Read<T>(string? json) =>
     string.IsNullOrEmpty(json) ? default : JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
@@ -672,6 +941,18 @@ public sealed record ReorderInput(string Direction);
 public sealed record TimelineInput(string Title, string? Summary, string? CoverFrom, string? CoverTo, DateOnly? RangeStart, DateOnly? RangeEnd, string? Visibility);
 public sealed record RegisterInput(string Email, string Password, string? DisplayName);
 public sealed record LoginInput(string Email, string Password);
+public sealed record BootstrapIngestInput(string TimelineId, string OfficialSiteUrl, int? MaxPages);
+public sealed record NodeIngestInput(string TimelineId, string NodeUrl);
+public sealed record ConfirmIngestInput(string CandidateId, string Action);
+public sealed record IngestEvidenceDto(string Snippet, string? Locator, string? Url);
+public sealed record IngestCandidateUpdateInput(
+    string? ProposedTitle,
+    string? ProposedSummary,
+    string? ProposedDescription,
+    string? PublishedAtRaw,
+    DateTime? PublishedAtNormalized,
+    string[]? ProposedTags,
+    string[]? EvidenceSnippets);
 public sealed record SeedDocument(SeedTimeline Timeline, List<SeedPhase> Phases, List<SeedNode> Nodes);
 public sealed record SeedTimeline(string Id, string Title, string? Summary, string? RangeStart, string? RangeEnd, string[]? CoverGradient);
 public sealed record SeedPhase(string Id, string Name, int SortOrder, string ColorToken);

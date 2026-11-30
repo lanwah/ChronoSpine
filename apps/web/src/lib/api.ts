@@ -1,6 +1,7 @@
 import type {
   AuthResponse,
   AuthUser,
+  IngestCandidate,
   NodeInput,
   ProgressInput,
   ShareLinkInfo,
@@ -184,4 +185,62 @@ export async function updateProgress(id: string, input: ProgressInput) {
 
 export async function deleteProgress(id: string) {
   return readJson(await apiFetch(`/api/progress/${id}`, { method: 'DELETE' }))
+}
+
+export async function ingestNodeUrl(timelineId: string, nodeUrl: string): Promise<IngestCandidate> {
+  return readJson<IngestCandidate>(
+    await apiFetch('/api/ingest/node', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ timelineId, nodeUrl }),
+    }),
+  )
+}
+
+export async function listIngestCandidates(timelineId: string, status = 'candidate'): Promise<IngestCandidate[]> {
+  const qs = new URLSearchParams()
+  if (status) qs.set('status', status)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return readJson<IngestCandidate[]>(await apiFetch(`/api/timelines/${timelineId}/ingest/candidates${suffix}`))
+}
+
+export async function updateIngestCandidate(
+  candidateId: string,
+  payload: {
+    proposedTitle?: string
+    proposedSummary?: string
+    proposedDescription?: string
+    publishedAtRaw?: string
+    publishedAtNormalized?: string | null
+    proposedTags?: string[]
+    evidenceSnippets?: string[]
+  },
+): Promise<IngestCandidate> {
+  return readJson<IngestCandidate>(
+    await apiFetch(`/api/ingest/candidates/${candidateId}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  )
+}
+
+export async function confirmIngestCandidate(candidateId: string): Promise<void> {
+  await readJson(
+    await apiFetch('/api/ingest/confirm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ candidateId, action: 'create_or_update' }),
+    }),
+  )
+}
+
+export async function rejectIngestCandidate(candidateId: string): Promise<void> {
+  await readJson(
+    await apiFetch('/api/ingest/confirm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ candidateId, action: 'reject' }),
+    }),
+  )
 }

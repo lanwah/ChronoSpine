@@ -31,6 +31,7 @@ import {
 import type { EventNode, NavFrame, Timeline, ViewMode } from '../lib/types'
 import { DEMO_TIMELINE_ID } from '../lib/types'
 import { NodeEditor, type DraftProgress } from './NodeEditor'
+import { IngestDialog } from './IngestDialog'
 import { ShareDialog } from './ShareDialog'
 import { SpineTrack } from './SpineTrack'
 
@@ -69,6 +70,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   const [navStack, setNavStack] = useState<NavFrame[]>([{ type: 'main' }])
   const [editor, setEditor] = useState<'create' | 'edit' | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const [ingestOpen, setIngestOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [activeTags, setActiveTags] = useState<string[]>([])
@@ -489,6 +491,9 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
               <button type="button" className="btn btn-ghost" onClick={() => setShareOpen(true)}>
                 分享
               </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setIngestOpen(true)}>
+                URL采集
+              </button>
               <button type="button" className="btn btn-primary" onClick={() => setEditor('create')}>
                 添加节点
               </button>
@@ -768,6 +773,16 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
 
       {canEdit && shareOpen ? (
         <ShareDialog timelineId={data.id} onClose={() => setShareOpen(false)} />
+      ) : null}
+
+      {canEdit && ingestOpen ? (
+        <IngestDialog
+          timelineId={data.id}
+          onClose={() => setIngestOpen(false)}
+          onChanged={async () => {
+            await refresh()
+          }}
+        />
       ) : null}
     </>
   )

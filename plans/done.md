@@ -41,3 +41,9 @@
 - 2026-11-28 — 确认 Q-401/402/403 = A；阶段 4 F5：JWT 鉴权、Owner/Visibility、库页登录、README 与最小测（见 [forge/plan.md](../forge/plan.md)）。
 - 2026-11-28 — 目视验收阶段 4 通过；修复分享弹窗后关闸；MVP 阶段 0–4 闭环。
 - 2026-11-28 — 补充 MIT LICENSE 与公开 README，发布到 GitHub（https://github.com/lanwah/ChronoSpine）。
+- 2026-11-29 — 确认后续方向为 LLM 辅助采集，新增官网历史补全与单 URL 增量采集方案文档（见 [docs/llm-ingestion-roadmap.md](../docs/llm-ingestion-roadmap.md)）。
+- 2026-11-29 — 完成 TODO-501 首版：新增 ingest 候选/任务模型、`/api/ingest/bootstrap|node|confirm` API 骨架与迁移（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
+- 2026-11-29 — 完成 TODO-502 首版：`/api/ingest/node` 接入 URL 抽取占位器并落盘候选标题/时间/证据/置信度（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
+- 2026-11-29 — 完成 TODO-503：编辑页新增“URL采集”候选弹窗，支持候选编辑、确认入轴、拒绝（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
+- 2026-11-29 — 完成 TODO-504：`bootstrap` 异步执行器上线，支持任务状态流转、候选计数回写、失败重试与任务查询 API（见 [forge/phase5-llm-ingest-plan.md](../forge/phase5-llm-ingest-plan.md)）。
+- 2026-11-29 — 完成双协议 LLM 抽取：OpenAI Chat Completions + Anthropic Messages，按 `Llm:Provider` 配置切换，默认 Local 回退（见 [docs/llm-ingestion-roadmap.md](../docs/llm-ingestion-roadmap.md) §10）。

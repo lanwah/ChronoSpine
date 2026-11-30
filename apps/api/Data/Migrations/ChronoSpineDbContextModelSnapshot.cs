@@ -67,6 +67,131 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.ToTable("Nodes");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestCandidate", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedNodeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DedupeFingerprint")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExtractionVersion")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IngestStatus")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProposedDescription")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProposedSummary")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProposedTagsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProposedTitle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PublishedAtNormalized")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PublishedAtRaw")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TimelineId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DedupeFingerprint");
+
+                    b.HasIndex("TimelineId", "IngestStatus", "CreatedAt");
+
+                    b.ToTable("IngestCandidates");
+                });
+
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestJob", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CandidateCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MaxPages")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MetricsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OfficialSiteUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TimelineId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("TimelineId", "Status", "CreatedAt");
+
+                    b.ToTable("IngestJobs");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.ProgressItem", b =>
                 {
                     b.Property<string>("Id")
@@ -249,6 +374,28 @@ namespace ChronoSpine.Api.Data.Migrations
                     b.Navigation("Timeline");
                 });
 
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestCandidate", b =>
+                {
+                    b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
+                        .WithMany("IngestCandidates")
+                        .HasForeignKey("TimelineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Timeline");
+                });
+
+            modelBuilder.Entity("ChronoSpine.Api.Data.IngestJob", b =>
+                {
+                    b.HasOne("ChronoSpine.Api.Data.Timeline", "Timeline")
+                        .WithMany("IngestJobs")
+                        .HasForeignKey("TimelineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Timeline");
+                });
+
             modelBuilder.Entity("ChronoSpine.Api.Data.ProgressItem", b =>
                 {
                     b.HasOne("ChronoSpine.Api.Data.EventNode", "Node")
@@ -300,6 +447,10 @@ namespace ChronoSpine.Api.Data.Migrations
 
             modelBuilder.Entity("ChronoSpine.Api.Data.Timeline", b =>
                 {
+                    b.Navigation("IngestCandidates");
+
+                    b.Navigation("IngestJobs");
+
                     b.Navigation("Nodes");
 
                     b.Navigation("Phases");
