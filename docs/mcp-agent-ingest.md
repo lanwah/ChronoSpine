@@ -11,7 +11,8 @@
 | 会做 | 不会做 |
 |------|--------|
 | 列出你的时间轴 | 直接创建正式节点 |
-| 批量提交候选（`sourceType=agent`） | 确认 / 拒绝候选 |
+| 查询时间轴阶段（`id` / `name` / 关联节点数） | 确认 / 拒绝候选 |
+| 批量提交候选（`sourceType=agent`） | 在候选上写入 `phaseId`（确认入轴时在 Web 选阶段） |
 | 查看候选列表 | 替代站内智能采集 / 会话采集 |
 
 确认入库仍在 Web 应用的候选池完成（人工审核）。
@@ -95,7 +96,7 @@ pnpm dev:mcp
 ```
 
 3. 保存后确认 MCP 列表里 `chronospine` 为已连接  
-4. 对话中应能看到工具：`list_timelines`、`submit_candidates`、`list_candidates`
+4. 对话中应能看到工具：`list_timelines`、`list_phases`、`submit_candidates`、`list_candidates`
 
 Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库根目录随本机位置修改。
 
@@ -107,7 +108,17 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 
 **典型用途**：提交前拿到 `timelineId`。
 
-### 6.2 `submit_candidates`
+### 6.2 `list_phases`
+
+| 字段 | 说明 |
+|------|------|
+| `timelineId` | 必填，目标时间轴 |
+
+返回该轴下所有阶段：`id`、`name`、`sortOrder`、`colorToken`、`nodeCount`（已关联节点数）。
+
+**典型用途**：挂候选或整理节点草稿前，先查已有阶段名称与 `id`，按时间或主题把事件归到正确阶段；确认入轴后在 Web 节点表单选同名阶段即可关联（候选池暂不含 `phaseId` 字段，可在 `summary` 或 `tags` 里注明建议阶段名）。
+
+### 6.3 `submit_candidates`
 
 把结构化事件写入候选池。服务端规则与 REST `POST /api/ingest/candidates` 一致：
 
@@ -199,7 +210,7 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 
 成功时返回 `createdCount` 与候选列表（含去重提示）。第二条无网页 URL，会以 `agent://cursor/session-2026-11-30` 一类伪 URI 入池；缺规范化时间的条目在软件里需先补时间再确认。
 
-### 6.3 `list_candidates`
+### 6.4 `list_candidates`
 
 | 字段 | 说明 |
 |------|------|
@@ -212,21 +223,23 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 
 1. 确保 API + Web 可用；MCP 已连接  
 2. 调用 **`list_timelines`**，选定目标 `timelineId`（没有则先在 Web 库里新建）  
-3. 模型整理事件（标题、时间、证据、可选 URL）  
-4. 调用 **`submit_candidates`**  
-5. （可选）**`list_candidates`** 核对  
-6. 打开时间轴 → **采集 / URL 采集候选**（候选池）→ 编辑补全时间/证据 → **确认入轴**  
-7. 候选卡片带 **Agent** 徽章；确认后节点 `EventSource.publisher` 为 provenance.producer
+3. （推荐）**`list_phases`** 查看现有阶段，便于在草稿里标注建议阶段  
+4. 模型整理事件（标题、时间、证据、可选 URL）  
+5. 调用 **`submit_candidates`**  
+6. （可选）**`list_candidates`** 核对  
+7. 打开时间轴 → **采集 / URL 采集候选**（候选池）→ 编辑补全时间/证据 → 选阶段 → **确认入轴**  
+8. 候选卡片带 **Agent** 徽章；确认后节点 `EventSource.publisher` 为 provenance.producer
 
 给模型的提示语示例：
 
-> 使用 chronospine MCP：先 list_timelines 选轴，再 submit_candidates 提交草稿。每条必须有 evidenceSnippets；有网页就填 sourceUrl。不要尝试确认入库，让我在应用里审核。
+> 使用 chronospine MCP：先 list_timelines 选轴，list_phases 看阶段，再 submit_candidates 提交草稿。每条必须有 evidenceSnippets；有网页就填 sourceUrl；建议在 summary 或 tags 注明建议阶段名。不要尝试确认入库，让我在应用里审核。
 
 ## 8. 与 REST 的对应关系
 
 | MCP | REST |
 |-----|------|
 | `list_timelines` | `GET /api/timelines` |
+| `list_phases` | `GET /api/timelines/{id}/phases` |
 | `submit_candidates` | `POST /api/ingest/candidates` |
 | `list_candidates` | `GET /api/timelines/{id}/ingest/candidates?status=…` |
 

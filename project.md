@@ -8,7 +8,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
 - 会话采集：联网后合成**节点草稿**（UI 隐藏 tool 原文）；工具轮次用尽强制再整理一轮。
 - 智能采集：DDG `uddg=` 解包、话题回退、并行短抓取 + 8k 语料、Timeout 默认 120。
-- Agent 候选 REST + 薄 MCP 已落地：`POST /api/ingest/candidates`；`apps/mcp` 提供 `list_timelines` / `submit_candidates` / `list_candidates`（见 [plans/agent-ingest.md](plans/agent-ingest.md) §8）。
+- Agent 候选 REST + 薄 MCP 已落地：`POST /api/ingest/candidates`；`apps/mcp` 提供 `list_timelines` / `list_phases` / `submit_candidates` / `list_candidates`（见 [plans/agent-ingest.md](plans/agent-ingest.md) §8）。
 - 节点编辑：阶段为可输入 combobox（匹配则关联、未匹配则创建、留空则未分组）；「阶段管理」可删未关联阶段。
 
 ## 关键决策
@@ -30,4 +30,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-在本地启动前后端，验证阶段 combobox 与「阶段管理」删除未关联阶段后，继续按 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md) 试 Agent 挂候选。
+重启 MCP（或重载 Cursor MCP 配置）后用 `list_phases` 对照目标轴阶段，再试 `submit_candidates` 挂候选并在 Web 确认入轴时选阶段。

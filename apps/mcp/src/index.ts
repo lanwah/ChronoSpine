@@ -46,7 +46,7 @@ function errorResult(err: unknown) {
 
 const server = new McpServer({
   name: 'chronospine',
-  version: '0.1.0',
+  version: '0.1.1',
 })
 
 server.registerTool(
@@ -59,6 +59,30 @@ server.registerTool(
     try {
       const config = loadConfig()
       const rows = await apiJson<unknown[]>(config, 'GET', '/api/timelines')
+      return textResult(rows)
+    } catch (err) {
+      return errorResult(err)
+    }
+  },
+)
+
+server.registerTool(
+  'list_phases',
+  {
+    description:
+      'List phases for a timeline (id, name, sortOrder, colorToken, nodeCount). Call after list_timelines to map events to an existing phase id when drafting nodes; use exact name match if creating via the Web combobox later.',
+    inputSchema: {
+      timelineId: z.string().min(1).describe('Target timeline id from list_timelines'),
+    },
+  },
+  async ({ timelineId }) => {
+    try {
+      const config = loadConfig()
+      const rows = await apiJson<unknown[]>(
+        config,
+        'GET',
+        `/api/timelines/${encodeURIComponent(timelineId)}/phases`,
+      )
       return textResult(rows)
     } catch (err) {
       return errorResult(err)

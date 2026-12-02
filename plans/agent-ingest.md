@@ -172,6 +172,7 @@ Cursor 及其他模型整理好事件后，缺少「一键挂候选」入口：
 | Tool | 行为 |
 |------|------|
 | `list_timelines` | `GET /api/timelines` |
+| `list_phases` | `GET /api/timelines/{id}/phases` |
 | `submit_candidates` | `POST /api/ingest/candidates`（默认 provenance.tool=`chronospine-mcp`） |
 | `list_candidates` | `GET /api/timelines/{id}/ingest/candidates` |
 
