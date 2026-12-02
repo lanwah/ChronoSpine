@@ -1,4 +1,5 @@
 import { normalizeBootstrapMetrics } from './bootstrapMetrics'
+import { sortIngestCandidatesByEventTime } from './ingestCandidateSort'
 import type {
   AuthResponse,
   AuthUser,
@@ -248,7 +249,10 @@ export async function listIngestCandidates(timelineId: string, status = 'candida
   const qs = new URLSearchParams()
   if (status) qs.set('status', status)
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
-  return readJson<IngestCandidate[]>(await apiFetch(`/api/timelines/${timelineId}/ingest/candidates${suffix}`))
+  const rows = await readJson<IngestCandidate[]>(
+    await apiFetch(`/api/timelines/${timelineId}/ingest/candidates${suffix}`),
+  )
+  return sortIngestCandidatesByEventTime(rows)
 }
 
 export async function updateIngestCandidate(

@@ -224,15 +224,15 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 1. 确保 API + Web 可用；MCP 已连接  
 2. 调用 **`list_timelines`**，选定目标 `timelineId`（没有则先在 Web 库里新建）  
 3. （推荐）**`list_phases`** 查看现有阶段，便于在草稿里标注建议阶段  
-4. 模型整理事件（标题、时间、证据、可选 URL）  
-5. 调用 **`submit_candidates`**  
+4. 模型整理事件（标题、时间、证据、可选 URL）；**`events` 必须按事件时间从早到晚排列**（`publishedAtNormalized` 升序；无规范化时间的放最后）  
+5. 调用 **`submit_candidates`**（服务端也会再按事件时间排序后落库；候选池列表按事件时间正序展示）  
 6. （可选）**`list_candidates`** 核对  
 7. 打开时间轴 → **采集 / URL 采集候选**（候选池）→ 编辑补全时间/证据 → 选阶段 → **确认入轴**  
 8. 候选卡片带 **Agent** 徽章；确认后节点 `EventSource.publisher` 为 provenance.producer
 
 给模型的提示语示例：
 
-> 使用 chronospine MCP：先 list_timelines 选轴，list_phases 看阶段，再 submit_candidates 提交草稿。每条必须有 evidenceSnippets；有网页就填 sourceUrl；建议在 summary 或 tags 注明建议阶段名。不要尝试确认入库，让我在应用里审核。
+> 使用 chronospine MCP：先 list_timelines 选轴，list_phases 看阶段，再 submit_candidates 提交草稿。events 按时间从早到晚；每条必须有 evidenceSnippets；有网页就填 sourceUrl；建议在 summary 或 tags 注明建议阶段名。不要尝试确认入库，让我在应用里审核。
 
 ## 8. 与 REST 的对应关系
 

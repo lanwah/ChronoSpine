@@ -6,10 +6,10 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 ## 当前状态
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 - 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
-- 会话采集：联网后合成**节点草稿**（UI 隐藏 tool 原文）；工具轮次用尽强制再整理一轮。
-- 智能采集：DDG `uddg=` 解包、话题回退、并行短抓取 + 8k 语料、Timeout 默认 120。
-- Agent 候选 REST + 薄 MCP 已落地：`POST /api/ingest/candidates`；`apps/mcp` 提供 `list_timelines` / `list_phases` / `submit_candidates` / `list_candidates`（见 [plans/agent-ingest.md](plans/agent-ingest.md) §8）。
-- 节点编辑：阶段为可输入 combobox（匹配则关联、未匹配则创建、留空则未分组）；「阶段管理」可删未关联阶段。
+- Agent 候选 REST + 薄 MCP 已落地；已对 **DeepSeek** 轴实测 `submit_candidates`（公司发展里程碑 19 条入候选池，待 Web 确认）。
+- 候选池列表按**事件时间正序**（无日期靠后）；Agent 提交约定 `events` 早→晚，服务端落库也会再排。
+- 时间轴顶栏有独立「候选池」入口（不再只藏在采集子菜单里）。
+- 节点编辑：阶段为可输入 combobox；「阶段管理」可删未关联阶段。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -18,6 +18,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 抽取输出统一内部 JSON schema（与厂商协议解耦）；失败可回退本地 HTML 抽取。
 - 会话采集：聊天可 `search`/`fetch_urls`；与「生成候选」分步；`sourceType=session`；顶栏统一「采集」下拉入口（见 [plans/session-ingest.md](plans/session-ingest.md) §0）。
 - Agent 挂候选：REST 批量提交 + `sourceType=agent`；无网页允许 `agent://` 伪 URI但必须有证据；Cursor 经 `apps/mcp` 挂载（见 [plans/agent-ingest.md](plans/agent-ingest.md) §0 / §8）。
+- 候选池顺序：按事件时间正序（无日期靠后）；Agent `events` 约定早→晚提交。
 
 ## 待办
 - （当前无未完成看板项）
@@ -30,4 +31,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-重启 MCP（或重载 Cursor MCP 配置）后用 `list_phases` 对照目标轴阶段，再试 `submit_candidates` 挂候选并在 Web 确认入轴时选阶段。
+在 DeepSeek 时间轴点顶栏「候选池」，按时间正序审核并确认入轴（可建阶段：母公司奠基 / 公司创立 / 商业化 / 全球出圈 / 风险事件）；若服务端排序未生效先重启 `pnpm dev:api`。

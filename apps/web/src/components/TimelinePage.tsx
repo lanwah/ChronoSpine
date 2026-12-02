@@ -498,6 +498,9 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
               <button type="button" className="btn btn-ghost" onClick={() => setShareOpen(true)}>
                 分享
               </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setIngestOpen(true)}>
+                候选池
+              </button>
               <IngestMenu
                 onSelect={(action) => {
                   if (action === 'analyze') setAnalyzeOpen(true)

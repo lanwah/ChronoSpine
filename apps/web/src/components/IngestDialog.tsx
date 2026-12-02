@@ -13,6 +13,7 @@ import {
   type CandidateQuality,
   type ConfidenceBand,
 } from '../lib/ingestCandidateQuality'
+import { sortIngestCandidatesByEventTime } from '../lib/ingestCandidateSort'
 import type { DedupeMatch, IngestCandidate } from '../lib/types'
 
 function isHttpSourceUrl(url: string): boolean {
@@ -148,7 +149,7 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
     try {
       const created = await ingestNodeUrl(timelineId, nodeUrl.trim())
       setNodeUrl('')
-      setRows((prev) => [created, ...prev.filter((x) => x.id !== created.id)])
+      setRows((prev) => sortIngestCandidatesByEventTime([created, ...prev.filter((x) => x.id !== created.id)]))
       beginEdit(created)
     } catch (e) {
       setError(e instanceof Error ? e.message : '采集失败')
@@ -178,7 +179,9 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
           .filter(Boolean),
       }
       const updated = await updateIngestCandidate(selected.id, payload)
-      setRows((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
+      setRows((prev) =>
+        sortIngestCandidatesByEventTime(prev.map((x) => (x.id === updated.id ? updated : x))),
+      )
       setSaveNotice('已保存，可继续确认入轴。')
     } catch (e) {
       setError(e instanceof Error ? e.message : '更新失败')
@@ -300,16 +303,19 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
       }}
     >
       <div className="modal-header">
-        <h2>URL 采集候选</h2>
+        <h2>候选池{rows.length > 0 ? `（${rows.length}）` : ''}</h2>
         <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
           关闭
         </button>
       </div>
       <div className="modal-body">
         <div className="modal-grid">
+          <p className="muted">
+            审核智能采集 / 会话 / Agent / URL 生成的草稿；确认后入正式时间轴。也可在下方用单个 URL 追加一条候选。
+          </p>
           <div className="field-row-2">
             <div className="field">
-              <label htmlFor="ingest-url">节点 URL</label>
+              <label htmlFor="ingest-url">节点 URL（可选）</label>
               <input
                 id="ingest-url"
                 className="input"
@@ -329,7 +335,7 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
           {error ? <p className="form-error">{error}</p> : null}
 
           <div className="ingest-candidate-list">
-            {rows.length === 0 ? <p className="meta">暂无候选，请先输入 URL 采集。</p> : null}
+            {rows.length === 0 ? <p className="meta">暂无待审候选。可用顶栏「采集」生成，或在上方输入 URL。</p> : null}
             {rows.map((row) => {
               const quality = assessIngestCandidate(row)
               const dedupeHint = formatDedupeHint(row.dedupeMatches)

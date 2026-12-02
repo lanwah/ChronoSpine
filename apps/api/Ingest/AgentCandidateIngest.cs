@@ -43,17 +43,25 @@ public static class AgentCandidateIngest
         var now = DateTime.UtcNow;
         var created = new List<IngestCandidate>(events.Count);
 
-        for (var i = 0; i < events.Count; i++)
+        // Persist earliest-first; stagger CreatedAt so tiebreakers stay chronological.
+        var ordered = events
+            .Select((ev, index) => (ev, index))
+            .OrderBy(x => x.ev.PublishedAtNormalized == null)
+            .ThenBy(x => x.ev.PublishedAtNormalized)
+            .ThenBy(x => x.index)
+            .ToList();
+
+        for (var j = 0; j < ordered.Count; j++)
         {
-            var ev = events[i];
+            var (ev, index) = ordered[j];
             var title = NullIfBlank(ev.Title)
-                ?? throw new InvalidOperationException($"events[{i}].title 不能为空。");
+                ?? throw new InvalidOperationException($"events[{index}].title 不能为空。");
 
             var evidence = NormalizeEvidence(ev.EvidenceSnippets);
             if (evidence.Count == 0)
-                throw new InvalidOperationException($"events[{i}] 必须包含至少一条非空 evidenceSnippets。");
+                throw new InvalidOperationException($"events[{index}] 必须包含至少一条非空 evidenceSnippets。");
 
-            var sourceUrl = ResolveSourceUrl(ev.SourceUrl, producer, runId, i);
+            var sourceUrl = ResolveSourceUrl(ev.SourceUrl, producer, runId, index);
             var confidence = Math.Min(Math.Clamp(ev.Confidence ?? 0.6, 0, 1), ConfidenceCap);
             var tags = (ev.Tags ?? [])
                 .Where(t => !string.IsNullOrWhiteSpace(t))
@@ -61,6 +69,7 @@ public static class AgentCandidateIngest
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
+            var stamp = now.AddTicks(j);
             var candidate = new IngestCandidate
             {
                 TimelineId = timelineId,
@@ -78,8 +87,8 @@ public static class AgentCandidateIngest
                 PayloadJson = payloadJson,
                 ExtractionVersion = ExtractionVersion,
                 DedupeFingerprint = IngestDedupe.BuildFingerprint(sourceUrl, title, ev.PublishedAtNormalized),
-                CreatedAt = now,
-                UpdatedAt = now,
+                CreatedAt = stamp,
+                UpdatedAt = stamp,
             };
             db.IngestCandidates.Add(candidate);
             created.Add(candidate);

@@ -124,7 +124,7 @@ server.registerTool(
   'submit_candidates',
   {
     description:
-      'Submit structured timeline event drafts into the ChronoSpine candidate pool (sourceType=agent). Human review in the app is required before nodes are created. Do not call confirm.',
+      'Submit structured timeline event drafts into the ChronoSpine candidate pool (sourceType=agent). Pass events earliest-first by publishedAtNormalized (undated last); server also reorders. Human review in the app is required before nodes are created. Do not call confirm.',
     inputSchema: {
       timelineId: z.string().min(1),
       provenance: z

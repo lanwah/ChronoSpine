@@ -357,7 +357,14 @@ app.MapGet("/api/timelines/{timelineId}/ingest/candidates", async (
     if (!string.IsNullOrWhiteSpace(status))
         q = q.Where(x => x.IngestStatus == status.Trim().ToLowerInvariant());
 
-    var rows = await q.OrderByDescending(x => x.CreatedAt).Take(100).ToListAsync();
+    // Event time ascending (null dates last); CreatedAt/Id as stable tiebreakers.
+    var rows = await q
+        .OrderBy(x => x.PublishedAtNormalized == null)
+        .ThenBy(x => x.PublishedAtNormalized)
+        .ThenBy(x => x.CreatedAt)
+        .ThenBy(x => x.Id)
+        .Take(100)
+        .ToListAsync();
     var nodes = await db.Nodes.Where(x => x.TimelineId == timelineId).ToListAsync();
     return Results.Ok(rows.Select(c => ToIngestCandidateDto(c, IngestDedupe.FindMatches(c, nodes, rows))));
 }).RequireAuthorization();

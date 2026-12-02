@@ -68,3 +68,6 @@
 - 2026-11-30 — 补充 MCP 使用说明：[docs/mcp-agent-ingest.md](../docs/mcp-agent-ingest.md)。
 - 2026-12-02 — 阶段维护：`/api/timelines/{id}/phases` CRUD（删除限未关联节点）；节点阶段 combobox +「阶段管理」弹窗。
 - 2026-12-02 — MCP 新增 `list_phases`（`GET /api/timelines/{id}/phases`），文档与工作流同步更新。
+- 2026-12-02 — 经 chronospine MCP 向 DeepSeek 轴提交公司发展里程碑 19 条候选（`submit_candidates`，待 Web 确认入轴）。
+- 2026-12-02 — 候选池改为按事件时间正序展示；Agent 落库按时间重排；文档约定 `events` 早→晚提交。
+- 2026-12-02 — 时间轴顶栏增加「候选池」入口；对话框标题改为候选池并展示待审数量。

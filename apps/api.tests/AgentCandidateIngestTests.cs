@@ -44,6 +44,45 @@ public class AgentCandidateIngestTests
         Assert.Equal("https://example.com/press/a", created[0].SourceUrl);
         Assert.Equal("agent://cursor/run-1", created[1].SourceUrl);
         Assert.Contains("\"producer\":\"cursor\"", created[0].PayloadJson);
+        // Dated event before undated; CreatedAt staggered chronologically.
+        Assert.Equal("完成 A 轮融资", created[0].ProposedTitle);
+        Assert.Equal("产品公开上线", created[1].ProposedTitle);
+        Assert.True(created[0].CreatedAt < created[1].CreatedAt);
+    }
+
+    [Fact]
+    public void Materialize_reorders_events_earliest_first()
+    {
+        using var db = CreateDb();
+        var created = AgentCandidateIngest.Materialize(
+            db,
+            "tl-1",
+            new AgentProvenanceInput("cursor", null, null, "run-order", null),
+            [
+                new AgentEventInput(
+                    "较晚事件",
+                    null,
+                    null,
+                    "2025",
+                    new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Utc),
+                    0.7,
+                    null,
+                    "https://example.com/late",
+                    [new IngestEvidenceDto("late", "p:1", "https://example.com/late")]),
+                new AgentEventInput(
+                    "较早事件",
+                    null,
+                    null,
+                    "2020",
+                    new DateTime(2020, 3, 1, 0, 0, 0, DateTimeKind.Utc),
+                    0.7,
+                    null,
+                    "https://example.com/early",
+                    [new IngestEvidenceDto("early", "p:1", "https://example.com/early")]),
+            ]);
+
+        Assert.Equal(["较早事件", "较晚事件"], created.Select(c => c.ProposedTitle).ToArray());
+        Assert.True(created[0].CreatedAt < created[1].CreatedAt);
     }
 
     [Fact]
