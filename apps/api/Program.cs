@@ -809,6 +809,69 @@ app.MapGet("/api/timelines/{id}", async (string id, ClaimsPrincipal principal, C
     return Results.Ok(ToTimelineDto(t));
 }).RequireAuthorization();
 
+app.MapGet("/api/timelines/{id}/phases", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
+
+    var phases = await db.Phases.Where(x => x.TimelineId == id).OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToListAsync();
+    var counts = await db.Nodes
+        .Where(x => x.TimelineId == id && x.PhaseId != null)
+        .GroupBy(x => x.PhaseId!)
+        .Select(g => new { PhaseId = g.Key, Count = g.Count() })
+        .ToListAsync();
+    var countMap = counts.ToDictionary(x => x.PhaseId, x => x.Count);
+    return Results.Ok(phases.Select(p => ToPhaseWithStatsDto(p, countMap.GetValueOrDefault(p.Id))));
+}).RequireAuthorization();
+
+app.MapPost("/api/timelines/{id}/phases", async (string id, PhaseInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
+    var name = input.Name?.Trim() ?? "";
+    if (string.IsNullOrWhiteSpace(name))
+        return Results.BadRequest(new { error = "name is required" });
+
+    var existing = await db.Phases
+        .Where(x => x.TimelineId == id)
+        .FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
+    if (existing is not null)
+        return Results.Ok(ToPhaseDto(existing));
+
+    var maxOrder = await db.Phases.Where(x => x.TimelineId == id).MaxAsync(x => (int?)x.SortOrder) ?? 0;
+    var nextOrder = maxOrder + 1;
+    var colorToken = PickColorToken(input.ColorToken, nextOrder);
+    var phase = new TimelinePhase
+    {
+        TimelineId = id,
+        Name = name,
+        SortOrder = nextOrder,
+        ColorToken = colorToken,
+    };
+    db.Phases.Add(phase);
+    access.Timeline!.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.Created($"/api/timelines/{id}/phases/{phase.Id}", ToPhaseDto(phase));
+}).RequireAuthorization();
+
+app.MapDelete("/api/timelines/{id}/phases/{phaseId}", async (string id, string phaseId, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
+
+    var phase = await db.Phases.SingleOrDefaultAsync(x => x.Id == phaseId && x.TimelineId == id);
+    if (phase is null) return Results.NotFound();
+
+    var linked = await db.Nodes.AnyAsync(x => x.TimelineId == id && x.PhaseId == phaseId);
+    if (linked)
+        return Results.Conflict(new { error = "phase has linked nodes" });
+
+    db.Phases.Remove(phase);
+    access.Timeline!.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+}).RequireAuthorization();
+
 app.MapGet("/api/timelines/{id}/share", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var access = await RequireOwnerAsync(db, principal, id);
@@ -913,6 +976,8 @@ app.MapPost("/api/timelines/{timelineId}/nodes", async (
 {
     var access = await RequireOwnerAsync(db, principal, timelineId);
     if (access.Error is not null) return access.Error;
+    var phaseError = await ValidatePhaseIdAsync(db, timelineId, input.PhaseId);
+    if (phaseError is not null) return phaseError;
     var node = ApplyNode(new EventNode { TimelineId = timelineId }, input);
     db.Nodes.Add(node);
     access.Timeline!.UpdatedAt = DateTime.UtcNow;
@@ -926,6 +991,8 @@ app.MapPut("/api/nodes/{id}", async (string id, NodeInput input, ClaimsPrincipal
     if (node is null) return Results.NotFound();
     var access = await RequireOwnerAsync(db, principal, node.TimelineId);
     if (access.Error is not null) return access.Error;
+    var phaseError = await ValidatePhaseIdAsync(db, node.TimelineId, input.PhaseId);
+    if (phaseError is not null) return phaseError;
     ApplyNode(node, input);
     await TouchTimelineAsync(db, node.TimelineId);
     await db.SaveChangesAsync();
@@ -1054,6 +1121,30 @@ static async Task TouchTimelineAsync(ChronoSpineDbContext db, string timelineId)
     var timeline = await db.Timelines.FindAsync(timelineId);
     if (timeline is not null) timeline.UpdatedAt = DateTime.UtcNow;
 }
+
+static async Task<IResult?> ValidatePhaseIdAsync(ChronoSpineDbContext db, string timelineId, string? phaseId)
+{
+    if (string.IsNullOrWhiteSpace(phaseId)) return null;
+    var ok = await db.Phases.AnyAsync(p => p.TimelineId == timelineId && p.Id == phaseId);
+    return ok ? null : Results.BadRequest(new { error = "invalid phaseId" });
+}
+
+static string PickColorToken(string? requested, int sortOrder)
+{
+    var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "teal", "amber", "violet" };
+    if (!string.IsNullOrWhiteSpace(requested) && allowed.Contains(requested.Trim()))
+        return requested.Trim().ToLowerInvariant();
+    return (sortOrder % 3) switch
+    {
+        1 => "teal",
+        2 => "amber",
+        _ => "violet",
+    };
+}
+
+static object ToPhaseDto(TimelinePhase p) => new { p.Id, p.Name, p.SortOrder, p.ColorToken };
+
+static object ToPhaseWithStatsDto(TimelinePhase p, int nodeCount) => new { p.Id, p.Name, p.SortOrder, p.ColorToken, nodeCount };
 
 static Task<Timeline?> LoadTimelineAggregateAsync(ChronoSpineDbContext db, string id) =>
     db.Timelines
@@ -1261,6 +1352,7 @@ public sealed record NodeInput(string? PhaseId, DateTime OccurredAt, int SameDay
 public sealed record ProgressInput(DateTime OccurredAt, int SortOrder, string Title, string? Summary, SourceRef? EventSource, List<SourceRef>? SameTopicEvents);
 public sealed record ReorderInput(string Direction);
 public sealed record TimelineInput(string Title, string? Summary, string? CoverFrom, string? CoverTo, DateOnly? RangeStart, DateOnly? RangeEnd, string? Visibility);
+public sealed record PhaseInput(string Name, string? ColorToken);
 public sealed record RegisterInput(string Email, string Password, string? DisplayName);
 public sealed record LoginInput(string Email, string Password);
 public sealed record BootstrapIngestInput(string TimelineId, string OfficialSiteUrl, int? MaxPages);

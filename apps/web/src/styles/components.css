@@ -254,6 +254,61 @@
   word-break: break-all;
 }
 
+.phase-field__control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.phase-field__input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.phase-field__manage-tag {
+  flex-shrink: 0;
+  border: 0;
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--accent, #2dd4bf);
+  background: color-mix(in srgb, var(--accent, #2dd4bf) 12%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.phase-field__manage-tag:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #2dd4bf) 22%, transparent);
+}
+
+.phase-field__manage-tag:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.phase-manager-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.phase-manager-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2, #1e293b) 88%, transparent);
+}
+
 .modal-grid .field-row-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -264,6 +319,10 @@
 .modal-grid .field-row-2 .select {
   min-width: 0;
   width: 100%;
+}
+
+.modal-grid .field-row-2 .phase-field__input {
+  width: auto;
 }
 
 @media (max-width: 480px) {

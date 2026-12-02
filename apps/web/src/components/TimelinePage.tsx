@@ -754,7 +754,9 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
         <NodeEditor
           mode={editor}
           node={editor === 'edit' ? selectedNode : null}
+          timelineId={data.id}
           phases={data.phases}
+          onPhasesChanged={refresh}
           onCancel={() => setEditor(null)}
           onDelete={
             editor === 'edit' && selectedNode

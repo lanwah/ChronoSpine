@@ -10,6 +10,9 @@ import type {
   ProgressInput,
   SessionExtractResult,
   ShareLinkInfo,
+  Phase,
+  PhaseInput,
+  PhaseWithStats,
   Timeline,
   TimelineInput,
   TimelineListItem,
@@ -153,6 +156,24 @@ export async function createShareLink(timelineId: string): Promise<ShareLinkInfo
 
 export async function deleteShareLink(timelineId: string) {
   return readJson(await apiFetch(`/api/timelines/${timelineId}/share`, { method: 'DELETE' }))
+}
+
+export async function listPhasesWithStats(timelineId: string): Promise<PhaseWithStats[]> {
+  return readJson<PhaseWithStats[]>(await apiFetch(`/api/timelines/${timelineId}/phases`))
+}
+
+export async function createPhase(timelineId: string, input: PhaseInput): Promise<Phase> {
+  return readJson<Phase>(
+    await apiFetch(`/api/timelines/${timelineId}/phases`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  )
+}
+
+export async function deletePhase(timelineId: string, phaseId: string) {
+  return readJson(await apiFetch(`/api/timelines/${timelineId}/phases/${encodeURIComponent(phaseId)}`, { method: 'DELETE' }))
 }
 
 export async function createNode(timelineId: string, input: NodeInput) {

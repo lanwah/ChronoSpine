@@ -66,3 +66,4 @@
 - 2026-11-30 — 落地 Agent 候选 REST：`POST /api/ingest/candidates` + 确认 EventSource + 候选池 Agent 徽章（见 [plans/agent-ingest.md](agent-ingest.md)）。
 - 2026-11-30 — 薄 MCP：`apps/mcp`（`list_timelines` / `submit_candidates` / `list_candidates`）+ [mcp.json.example](../apps/mcp/mcp.json.example)。
 - 2026-11-30 — 补充 MCP 使用说明：[docs/mcp-agent-ingest.md](../docs/mcp-agent-ingest.md)。
+- 2026-12-02 — 阶段维护：`/api/timelines/{id}/phases` CRUD（删除限未关联节点）；节点阶段 combobox +「阶段管理」弹窗。

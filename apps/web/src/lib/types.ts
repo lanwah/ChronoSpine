@@ -39,6 +39,15 @@ export type Phase = {
   colorToken: string
 }
 
+export type PhaseWithStats = Phase & {
+  nodeCount: number
+}
+
+export type PhaseInput = {
+  name: string
+  colorToken?: string | null
+}
+
 export type Visibility = 'private' | 'public' | 'unlisted'
 
 export type Timeline = {

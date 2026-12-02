@@ -27,29 +27,60 @@ MVP (phases 0–4) is complete: library + editor + share links + JWT auth / visi
 - Node.js 22+ and [pnpm](https://pnpm.io/) 10+
 - [.NET SDK](https://dotnet.microsoft.com/download) 10+
 
+## Monorepo layout
+
+| Path | Role |
+|------|------|
+| Repository root | pnpm workspace; run **all** dev scripts here |
+| `apps/api/` | ASP.NET Core API (SQLite + EF migrations) |
+| `apps/web/` | Vite + React SPA (`pnpm dev:web` delegates here) |
+| `apps/mcp/` | Thin MCP server over REST ingest (`pnpm dev:mcp`) |
+
+Unless noted otherwise, open terminals at the **repository root** (the folder that contains `package.json` and `pnpm-workspace.yaml`). Do not `cd` into `apps/web` or `apps/mcp` for day-to-day dev commands.
+
+Root `pnpm install` installs workspace packages **`apps/web`** and **`apps/mcp`** in one step.
+
 ## Quick start
 
-From the repository root:
-
 ```powershell
+# repository root
 pnpm install
 ```
 
-Two terminals:
+Two terminals, **still at repository root**:
 
 ```powershell
-# Terminal 1 — migrate SQLite + API on http://localhost:5154
-dotnet run --project apps/api/ChronoSpine.Api.csproj
+# Terminal 1 — API http://localhost:5154 (applies EF migrations on start)
+pnpm dev:api
+# equivalent: dotnet run --project apps/api/ChronoSpine.Api.csproj
 ```
 
-On Windows you can also use `scripts\start-api.bat`.
+On Windows you can double-click or run `scripts\start-api.bat` from anywhere (it `cd`s to the repo root before starting the API).
 
 ```powershell
-# Terminal 2 — SPA (usually http://localhost:5173)
+# Terminal 2 — SPA http://localhost:5173
 pnpm dev:web
 ```
 
 Vite proxies `/api` and `/health` to `http://localhost:5154`.
+
+### Agent MCP (optional third process)
+
+MCP talks to the **API only** (not the SPA). It submits ingest **candidates**; confirming nodes is done in the Web UI.
+
+1. API must be running (`pnpm dev:api`).
+2. JWT from `POST /api/auth/login` → env `CHRONOSPINE_TOKEN` (see demo login below).
+3. Local smoke test (stdio, repository root):
+
+```powershell
+$env:CHRONOSPINE_API_BASE = "http://localhost:5154"
+$env:CHRONOSPINE_TOKEN = "<jwt>"
+pnpm dev:mcp
+```
+
+4. Cursor: copy [apps/mcp/mcp.json.example](apps/mcp/mcp.json.example) into your MCP config — `pnpm --dir <REPO_ROOT>/apps/mcp start` plus the same env vars.
+
+Full tool list, JWT steps, and Windows path notes: [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md).
 
 ### Demo login
 

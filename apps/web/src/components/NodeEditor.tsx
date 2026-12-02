@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { createPhase } from '../lib/api'
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../lib/datetime'
+import { phaseNameForId, resolvePhaseIdFromText } from '../lib/phaseResolve'
 import type { EventNode, NodeInput, Phase, SourceRef } from '../lib/types'
+import { PhaseManagerDialog } from './PhaseManagerDialog'
 
 type DraftTopic = SourceRef
 type DraftProgress = {
@@ -17,7 +20,9 @@ type DraftProgress = {
 type Props = {
   mode: 'create' | 'edit'
   node?: EventNode | null
+  timelineId: string
   phases: Phase[]
+  onPhasesChanged?: () => Promise<void>
   onCancel: () => void
   onSave: (input: NodeInput, progressDrafts: DraftProgress[]) => Promise<void>
   onDelete?: () => Promise<void>
@@ -38,14 +43,24 @@ function emptyProgress(): DraftProgress {
   }
 }
 
-export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: Props) {
+export function NodeEditor({
+  mode,
+  node,
+  timelineId,
+  phases,
+  onPhasesChanged,
+  onCancel,
+  onSave,
+  onDelete,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [occurredAt, setOccurredAt] = useState(toDatetimeLocalValue(node?.occurredAt ?? new Date().toISOString()))
   const [title, setTitle] = useState(node?.title ?? '')
   const [summary, setSummary] = useState(node?.summary ?? '')
   const [description, setDescription] = useState(node?.description ?? '')
   const [importance, setImportance] = useState(node?.importance ?? 'normal')
-  const [phaseId, setPhaseId] = useState(node?.phaseId ?? '')
+  const [phaseText, setPhaseText] = useState(phaseNameForId(phases, node?.phaseId))
+  const [phaseManagerOpen, setPhaseManagerOpen] = useState(false)
   const [tags, setTags] = useState((node?.tags ?? []).join(', '))
   const [sourceLabel, setSourceLabel] = useState(node?.eventSource?.label ?? '')
   const [sourceUrl, setSourceUrl] = useState(node?.eventSource?.url ?? '')
@@ -90,6 +105,16 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
     setBusy(true)
     setError('')
     try {
+      let resolvedPhaseId: string | null
+      const phaseResolution = resolvePhaseIdFromText(phases, phaseText)
+      if (phaseResolution === 'create') {
+        const created = await createPhase(timelineId, { name: phaseText.trim() })
+        resolvedPhaseId = created.id
+        await onPhasesChanged?.()
+      } else {
+        resolvedPhaseId = phaseResolution
+      }
+
       const eventSource =
         sourceLabel.trim() || sourceUrl.trim() || sourcePublisher.trim()
           ? {
@@ -100,7 +125,7 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
             }
           : null
       const input: NodeInput = {
-        phaseId: phaseId || null,
+        phaseId: resolvedPhaseId,
         occurredAt: fromDatetimeLocalValue(occurredAt),
         sameDayOrder: node?.sameDayOrder ?? 0,
         title: title.trim(),
@@ -204,21 +229,32 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
             />
           </div>
           <div className="field-row-2">
-            <div className="field">
+            <div className="field phase-field">
               <label htmlFor="ne-phase">阶段</label>
-              <select
-                className="select"
-                id="ne-phase"
-                value={phaseId}
-                onChange={(e) => setPhaseId(e.target.value)}
-              >
-                <option value="">未分组</option>
+              <div className="phase-field__control">
+                <input
+                  className="input phase-field__input"
+                  id="ne-phase"
+                  list="ne-phase-datalist"
+                  placeholder="选择或输入；留空未分组"
+                  value={phaseText}
+                  onChange={(e) => setPhaseText(e.target.value)}
+                  disabled={busy}
+                />
+                <button
+                  type="button"
+                  className="phase-field__manage-tag"
+                  onClick={() => setPhaseManagerOpen(true)}
+                  disabled={busy}
+                >
+                  阶段管理
+                </button>
+              </div>
+              <datalist id="ne-phase-datalist">
                 {phases.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+                  <option key={p.id} value={p.name} />
                 ))}
-              </select>
+              </datalist>
             </div>
             <div className="field">
               <label htmlFor="ne-tags">标签</label>
@@ -364,6 +400,15 @@ export function NodeEditor({ mode, node, phases, onCancel, onSave, onDelete }: P
           </div>
         </div>
       </form>
+      {phaseManagerOpen ? (
+        <PhaseManagerDialog
+          timelineId={timelineId}
+          onClose={() => setPhaseManagerOpen(false)}
+          onChanged={async () => {
+            await onPhasesChanged?.()
+          }}
+        />
+      ) : null}
     </dialog>
   )
 }

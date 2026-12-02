@@ -52,6 +52,14 @@ public class TimelineDomainTests
     }
 
     [Fact]
+    public void Phase_input_requires_name_field()
+    {
+        var input = new PhaseInput("模型发布", null);
+        Assert.Equal("模型发布", input.Name);
+        Assert.Null(input.ColorToken);
+    }
+
+    [Fact]
     public void ShareLink_defaults_to_readonly_without_expiry()
     {
         var link = new ChronoSpine.Api.Data.ShareLink

@@ -9,6 +9,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 会话采集：联网后合成**节点草稿**（UI 隐藏 tool 原文）；工具轮次用尽强制再整理一轮。
 - 智能采集：DDG `uddg=` 解包、话题回退、并行短抓取 + 8k 语料、Timeout 默认 120。
 - Agent 候选 REST + 薄 MCP 已落地：`POST /api/ingest/candidates`；`apps/mcp` 提供 `list_timelines` / `submit_candidates` / `list_candidates`（见 [plans/agent-ingest.md](plans/agent-ingest.md) §8）。
+- 节点编辑：阶段为可输入 combobox（匹配则关联、未匹配则创建、留空则未分组）；「阶段管理」可删未关联阶段。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -29,4 +30,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-按 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md) 挂上 Cursor MCP，用 `list_timelines` → `submit_candidates` 试挂候选，再在 Web 候选池确认入轴。
+在本地启动前后端，验证阶段 combobox 与「阶段管理」删除未关联阶段后，继续按 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md) 试 Agent 挂候选。
