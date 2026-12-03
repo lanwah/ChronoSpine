@@ -14,6 +14,7 @@ import {
   type ConfidenceBand,
 } from '../lib/ingestCandidateQuality'
 import { sortIngestCandidatesByEventTime } from '../lib/ingestCandidateSort'
+import { formatTagInput, parseTagInput } from '../lib/tags'
 import type { DedupeMatch, IngestCandidate } from '../lib/types'
 
 function isHttpSourceUrl(url: string): boolean {
@@ -134,7 +135,7 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
     setDraftTitle(row.proposedTitle ?? '')
     setDraftSummary(row.proposedSummary ?? '')
     setDraftDatetime(row.publishedAtNormalized ? toDatetimeLocalValue(row.publishedAtNormalized) : '')
-    setDraftTags((row.proposedTags ?? []).join(', '))
+    setDraftTags(formatTagInput(row.proposedTags ?? []))
     setDraftEvidence((row.evidenceSnippets ?? []).map((x) => x.snippet).join('\n'))
   }
 
@@ -169,10 +170,7 @@ export function IngestDialog({ timelineId, onClose, onChanged }: Props) {
         proposedSummary: draftSummary,
         publishedAtRaw: draftDatetime || selected.publishedAtRaw || undefined,
         publishedAtNormalized: draftDatetime ? fromDatetimeLocalValue(draftDatetime) : null,
-        proposedTags: draftTags
-          .split(',')
-          .map((x) => x.trim())
-          .filter(Boolean),
+        proposedTags: parseTagInput(draftTags),
         evidenceSnippets: draftEvidence
           .split('\n')
           .map((x) => x.trim())

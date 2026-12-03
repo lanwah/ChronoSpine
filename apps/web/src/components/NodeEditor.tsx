@@ -3,8 +3,10 @@ import type { FormEvent } from 'react'
 import { createPhase } from '../lib/api'
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../lib/datetime'
 import { phaseNameForId, resolvePhaseIdFromText } from '../lib/phaseResolve'
+import { formatTagInput, parseTagInput } from '../lib/tags'
 import type { EventNode, NodeInput, Phase, SourceRef } from '../lib/types'
 import { PhaseManagerDialog } from './PhaseManagerDialog'
+import { TagPickerDialog } from './TagPickerDialog'
 
 type DraftTopic = SourceRef
 type DraftProgress = {
@@ -61,7 +63,8 @@ export function NodeEditor({
   const [importance, setImportance] = useState(node?.importance ?? 'normal')
   const [phaseText, setPhaseText] = useState(phaseNameForId(phases, node?.phaseId))
   const [phaseManagerOpen, setPhaseManagerOpen] = useState(false)
-  const [tags, setTags] = useState((node?.tags ?? []).join(', '))
+  const [tagPickerOpen, setTagPickerOpen] = useState(false)
+  const [tags, setTags] = useState(formatTagInput(node?.tags ?? []))
   const [sourceLabel, setSourceLabel] = useState(node?.eventSource?.label ?? '')
   const [sourceUrl, setSourceUrl] = useState(node?.eventSource?.url ?? '')
   const [sourcePublisher, setSourcePublisher] = useState(node?.eventSource?.publisher ?? '')
@@ -132,10 +135,7 @@ export function NodeEditor({
         summary: summary.trim() || null,
         description: description.trim() || null,
         importance,
-        tags: tags
-          .split(',')
-          .map((x) => x.trim())
-          .filter(Boolean),
+        tags: parseTagInput(tags),
         eventSource,
         sameTopicEvents: topics
           .map((t) => ({
@@ -256,15 +256,26 @@ export function NodeEditor({
                 ))}
               </datalist>
             </div>
-            <div className="field">
+            <div className="field phase-field">
               <label htmlFor="ne-tags">标签</label>
-              <input
-                className="input"
-                id="ne-tags"
-                placeholder="逗号分隔"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-              />
+              <div className="phase-field__control">
+                <input
+                  className="input phase-field__input"
+                  id="ne-tags"
+                  placeholder="逗号分隔；或点选已有标签"
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                  disabled={busy}
+                />
+                <button
+                  type="button"
+                  className="phase-field__manage-tag"
+                  onClick={() => setTagPickerOpen(true)}
+                  disabled={busy}
+                >
+                  选择标签
+                </button>
+              </div>
             </div>
           </div>
           <div className="field-row-2">
@@ -406,6 +417,17 @@ export function NodeEditor({
           onClose={() => setPhaseManagerOpen(false)}
           onChanged={async () => {
             await onPhasesChanged?.()
+          }}
+        />
+      ) : null}
+      {tagPickerOpen ? (
+        <TagPickerDialog
+          timelineId={timelineId}
+          selectedRaw={tags}
+          onClose={() => setTagPickerOpen(false)}
+          onApply={(next) => {
+            setTags(next)
+            setTagPickerOpen(false)
           }}
         />
       ) : null}

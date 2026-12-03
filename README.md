@@ -84,10 +84,10 @@ Full tool list, JWT steps, and Windows path notes: [docs/mcp-agent-ingest.md](do
 
 ### Demo login
 
-| Field | Value |
-|-------|--------|
-| Email | `demo@chronospine.local` |
-| Password | `Demo123!` |
+| Account | Email | Password | Notes |
+|---------|-------|----------|--------|
+| Demo | `demo@chronospine.local` | `Demo123!` | System seed; login form prefilled |
+| Other | `other@example.com` | `secret12` | Local second user for ownership isolation tests; re-register if DB was wiped |
 
 1. Open `http://localhost:5173/` → `/login` (demo credentials prefilled).
 2. Library lists **your** timelines; an empty demo library auto-seeds the DeepSeek sample axis.

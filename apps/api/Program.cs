@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -831,6 +832,15 @@ app.MapGet("/api/timelines/{id}/phases", async (string id, ClaimsPrincipal princ
     return Results.Ok(phases.Select(p => ToPhaseWithStatsDto(p, countMap.GetValueOrDefault(p.Id))));
 }).RequireAuthorization();
 
+app.MapGet("/api/timelines/{id}/tags", async (string id, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
+{
+    var access = await RequireOwnerAsync(db, principal, id);
+    if (access.Error is not null) return access.Error;
+
+    var tagJsons = await db.Nodes.Where(x => x.TimelineId == id).Select(x => x.TagsJson).ToListAsync();
+    return Results.Ok(CollectTagStats(tagJsons));
+}).RequireAuthorization();
+
 app.MapPost("/api/timelines/{id}/phases", async (string id, PhaseInput input, ClaimsPrincipal principal, ChronoSpineDbContext db) =>
 {
     var access = await RequireOwnerAsync(db, principal, id);
@@ -1343,6 +1353,28 @@ static object ToIngestSessionDto(IngestSession session) => new
     session.CreatedAt,
     session.UpdatedAt,
 };
+
+static IReadOnlyList<object> CollectTagStats(IEnumerable<string> tagsJsonRows)
+{
+    var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (var json in tagsJsonRows)
+    {
+        foreach (var raw in Read<string[]>(json) ?? [])
+        {
+            var tag = raw?.Trim();
+            if (string.IsNullOrWhiteSpace(tag)) continue;
+            names.TryAdd(tag, tag);
+            counts[tag] = counts.GetValueOrDefault(tag) + 1;
+        }
+    }
+
+    var comparer = StringComparer.Create(CultureInfo.GetCultureInfo("zh-CN"), ignoreCase: false);
+    return names
+        .OrderBy(kv => kv.Value, comparer)
+        .Select(kv => (object)new { name = kv.Value, nodeCount = counts[kv.Key] })
+        .ToList();
+}
 
 static T? Read<T>(string? json) =>
     string.IsNullOrEmpty(json) ? default : JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));

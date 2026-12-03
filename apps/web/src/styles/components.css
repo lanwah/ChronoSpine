@@ -290,6 +290,42 @@
   cursor: not-allowed;
 }
 
+.tag-picker-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tag-picker-cloud button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tag-picker-cloud button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tag-picker-cloud button .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0.72;
+}
+
+.tag-picker-cloud button.is-active .chip {
+  opacity: 1;
+  outline: 1px solid color-mix(in srgb, var(--accent, #2dd4bf) 55%, transparent);
+  background: color-mix(in srgb, var(--accent, #2dd4bf) 18%, transparent);
+}
+
+.tag-picker-count {
+  font-size: 0.72em;
+  opacity: 0.75;
+}
+
 .phase-manager-list {
   list-style: none;
   margin: 0;

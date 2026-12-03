@@ -67,7 +67,7 @@
 1. 每条独立事件：title、summary、publishedAtRaw、publishedAtNormalized（能定则定，否则 null）、confidence、tags、sourceUrl、evidenceSnippets
 2. 按事件时间从早到晚排序；无日期放最后
 3. 每条至少 1 条非空 evidenceSnippets；有网页则证据尽量带来源 url
-4. 先对照该轴已有阶段（若你能查 list_phases 或我告知阶段名），在 summary 或 tags 写「建议阶段：…」
+4. 先对照该轴已有阶段（若你能查 list_phases 或我告知阶段名），在 summary 或 tags 写「建议阶段：…」；标签优先复用 list_tags
 5. 不确定的时间 / 事实：降低 confidence，并在 summary 注明疑点；禁止编造日期或引用
 6. 单次草案控制在 50 条以内；超出则先给最重要的一批并说明省略了什么
 
@@ -118,8 +118,9 @@
 工作流：
 1. list_timelines → 锁定 timelineId
 2. list_phases → 便于核对建议阶段名（仍不写 phaseId）
-3. submit_candidates（events 早→晚；每条有 evidenceSnippets）
-4. 可选 list_candidates 回报 createdCount / 去重提示
+3. list_tags → 优先复用已有标签名
+4. submit_candidates（events 早→晚；每条有 evidenceSnippets）
+5. 可选 list_candidates 回报 createdCount / 去重提示
 
 事件（已核对，可直接用；或附上一轮草稿）：
 1. <title> | <时间> | <证据或链接> | 建议阶段：<名>
@@ -132,7 +133,7 @@
 
 ```text
 用 ChronoSpine MCP 入候选：时间轴「<标题>」，把上面整理好的事件 submit_candidates；
-先 list_timelines / list_phases；events 早→晚；每条要有证据；不要确认入轴。
+先 list_timelines / list_phases / list_tags；events 早→晚；每条要有证据；不要确认入轴。
 ```
 
 ### 3.3 一步到位（采集 + 提交）
@@ -146,7 +147,7 @@
 素材：<链接 / 粘贴 / 话题>
 
 请先整理为符合 submit_candidates 的 events（早→晚，每条 evidenceSnippets），
-再调用 chronospine MCP：list_timelines → list_phases → submit_candidates；
+再调用 chronospine MCP：list_timelines → list_phases → list_tags → submit_candidates；
 不要确认入轴；完成后用 list_candidates 核对并汇报 createdCount。
 ```
 
@@ -177,7 +178,7 @@
 
 ```text
 用 ChronoSpine MCP 入候选：时间轴「DeepSeek」，把上面草稿 submit_candidates；
-先 list_timelines/list_phases；不要确认入轴。
+先 list_timelines/list_phases/list_tags；不要确认入轴。
 ```
 
 之后在 Web：打开该轴 → **候选池** → 补时间/证据 → 选阶段 → **确认入轴**。

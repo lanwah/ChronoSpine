@@ -14,6 +14,7 @@ import type {
   Phase,
   PhaseInput,
   PhaseWithStats,
+  TagStat,
   Timeline,
   TimelineInput,
   TimelineListItem,
@@ -161,6 +162,10 @@ export async function deleteShareLink(timelineId: string) {
 
 export async function listPhasesWithStats(timelineId: string): Promise<PhaseWithStats[]> {
   return readJson<PhaseWithStats[]>(await apiFetch(`/api/timelines/${timelineId}/phases`))
+}
+
+export async function listTimelineTags(timelineId: string): Promise<TagStat[]> {
+  return readJson<TagStat[]>(await apiFetch(`/api/timelines/${timelineId}/tags`))
 }
 
 export async function createPhase(timelineId: string, input: PhaseInput): Promise<Phase> {

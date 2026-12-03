@@ -43,6 +43,11 @@ export type PhaseWithStats = Phase & {
   nodeCount: number
 }
 
+export type TagStat = {
+  name: string
+  nodeCount: number
+}
+
 export type PhaseInput = {
   name: string
   colorToken?: string | null

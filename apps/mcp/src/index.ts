@@ -46,7 +46,7 @@ function errorResult(err: unknown) {
 
 const server = new McpServer({
   name: 'chronospine',
-  version: '0.1.1',
+  version: '0.1.2',
 })
 
 server.registerTool(
@@ -82,6 +82,30 @@ server.registerTool(
         config,
         'GET',
         `/api/timelines/${encodeURIComponent(timelineId)}/phases`,
+      )
+      return textResult(rows)
+    } catch (err) {
+      return errorResult(err)
+    }
+  },
+)
+
+server.registerTool(
+  'list_tags',
+  {
+    description:
+      'List existing tags on a timeline (name, nodeCount), sorted for reuse. Call after list_timelines before submit_candidates so event tags match existing vocabulary.',
+    inputSchema: {
+      timelineId: z.string().min(1).describe('Target timeline id from list_timelines'),
+    },
+  },
+  async ({ timelineId }) => {
+    try {
+      const config = loadConfig()
+      const rows = await apiJson<unknown[]>(
+        config,
+        'GET',
+        `/api/timelines/${encodeURIComponent(timelineId)}/tags`,
       )
       return textResult(rows)
     } catch (err) {

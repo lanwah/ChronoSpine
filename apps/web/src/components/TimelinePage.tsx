@@ -28,6 +28,7 @@ import {
   normalizeSourceRef,
   sortProgressByTime,
 } from '../lib/sourceUtils'
+import { collectUniqueTags } from '../lib/tags'
 import type { EventNode, NavFrame, Timeline, ViewMode } from '../lib/types'
 import { DEMO_TIMELINE_ID } from '../lib/types'
 import { AnalyzeIngestDialog } from './AnalyzeIngestDialog'
@@ -103,16 +104,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
     refresh().catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
   }, [timelineId, token, readOnly, ready, user])
 
-  const allTags = useMemo(() => {
-    if (!data) return [] as string[]
-    const set = new Set<string>()
-    for (const n of data.nodes) {
-      for (const t of n.tags) {
-        if (t.trim()) set.add(t)
-      }
-    }
-    return [...set].sort((a, b) => a.localeCompare(b, 'zh'))
-  }, [data])
+  const allTags = useMemo(() => (data ? collectUniqueTags(data.nodes) : []), [data])
 
   const nodesSorted = useMemo(() => {
     if (!data) return []
