@@ -71,3 +71,4 @@
 - 2026-12-02 — 经 chronospine MCP 向 DeepSeek 轴提交公司发展里程碑 19 条候选（`submit_candidates`，待 Web 确认入轴）。
 - 2026-12-02 — 候选池改为按事件时间正序展示；Agent 落库按时间重排；文档约定 `events` 早→晚提交。
 - 2026-12-02 — 时间轴顶栏增加「候选池」入口；对话框标题改为候选池并展示待审数量。
+- 2026-12-02 — 新增 MCP 采集提问与入候选话术模板：[docs/mcp-agent-prompt-templates.md](../docs/mcp-agent-prompt-templates.md)。

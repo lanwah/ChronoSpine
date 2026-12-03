@@ -7,9 +7,9 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 - 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
 - Agent 候选 REST + 薄 MCP 已落地；已对 **DeepSeek** 轴实测 `submit_candidates`（公司发展里程碑 19 条入候选池，待 Web 确认）。
-- 候选池列表按**事件时间正序**（无日期靠后）；Agent 提交约定 `events` 早→晚，服务端落库也会再排。
-- 时间轴顶栏有独立「候选池」入口（不再只藏在采集子菜单里）。
-- 节点编辑：阶段为可输入 combobox；「阶段管理」可删未关联阶段。
+- 候选池按事件时间正序；顶栏有独立「候选池」入口；Agent `events` 约定早→晚。
+- 话术规范：采集提问 + MCP 入候选模板见 [docs/mcp-agent-prompt-templates.md](docs/mcp-agent-prompt-templates.md)。
+- 节点编辑：阶段 combobox；「阶段管理」可删未关联阶段。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -31,4 +31,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-在 DeepSeek 时间轴点顶栏「候选池」，按时间正序审核并确认入轴（可建阶段：母公司奠基 / 公司创立 / 商业化 / 全球出圈 / 风险事件）；若服务端排序未生效先重启 `pnpm dev:api`。
+按 [docs/mcp-agent-prompt-templates.md](docs/mcp-agent-prompt-templates.md) 试跑一轮「① 候选草稿采集 → ② MCP 入候选」，确认模板够用；同时在 DeepSeek 轴候选池审核已挂条目并确认入轴。

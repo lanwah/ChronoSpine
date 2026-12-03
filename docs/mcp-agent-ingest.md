@@ -234,6 +234,8 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 
 > 使用 chronospine MCP：先 list_timelines 选轴，list_phases 看阶段，再 submit_candidates 提交草稿。events 按时间从早到晚；每条必须有 evidenceSnippets；有网页就填 sourceUrl；建议在 summary 或 tags 注明建议阶段名。不要尝试确认入库，让我在应用里审核。
 
+完整的**采集提问模板**与**入候选话术**（含最短版 / 一步到位 / 自检清单）见：[mcp-agent-prompt-templates.md](mcp-agent-prompt-templates.md)。
+
 ## 8. 与 REST 的对应关系
 
 | MCP | REST |
@@ -266,6 +268,7 @@ Windows 注意：`--dir` 建议用正斜杠或转义后的绝对路径；仓库�
 
 ## 11. 相关文档
 
+- 采集提问与入候选话术模板：[mcp-agent-prompt-templates.md](mcp-agent-prompt-templates.md)  
 - 方案与数据约定：[plans/agent-ingest.md](../plans/agent-ingest.md)  
 - 采集总方向：[docs/llm-ingestion-roadmap.md](llm-ingestion-roadmap.md)  
 - 配置样例：[apps/mcp/mcp.json.example](../apps/mcp/mcp.json.example)  

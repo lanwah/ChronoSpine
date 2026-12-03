@@ -115,6 +115,7 @@ dotnet test apps/api.tests/ChronoSpine.Api.Tests.csproj
 - Product origin / MVP scope: [docs/origin.md](docs/origin.md)
 - Phased plan: [plans/mvp-phases.md](plans/mvp-phases.md)
 - Agent MCP（挂候选）: [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)
+- MCP 采集提问 / 入候选话术: [docs/mcp-agent-prompt-templates.md](docs/mcp-agent-prompt-templates.md)
 - UI / data prototypes: [design/](design/)
 - Living board: [project.md](project.md)
 
