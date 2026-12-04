@@ -78,4 +78,4 @@
 - 2026-12-04 — 候选池卡片样式：长 URL/标题可断行，置信度 chip 不被挤出；弹层滚动预留 scrollbar-gutter。
 - 2026-12-04 — MCP 新增 `list_nodes`（封装 `GET …/nodes`，可选 keyword/tag/phaseId/from/to）；文档与入候选去重流程同步（`apps/mcp` 0.1.3）。
 - 2026-12-04 — 修复 CI web lint：`TimelinePage` 去掉多余 `!!`（`no-extra-boolean-cast`）。
-- 2026-12-04 — 修复 CI web build：`onPhasesChanged` 包一层以匹配 `Promise<void>`（不再直接传返回 Timeline 的 `refresh`）。
+- 2026-12-04 — 修复 CI web build：`onPhasesChanged` 包一层以匹配 `Promise<void>`（不再直接传返回 Timeline 的 `refresh`）；Actions `#34` 已绿。

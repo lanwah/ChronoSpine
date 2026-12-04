@@ -7,7 +7,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 - 采集主路径：**智能采集**；Agent 薄 MCP（`apps/mcp` **0.1.3**）含 `list_nodes`；见 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)。
 - **LongCatAI** / **DeepSeek** 轴均有正式节点与待审候选；候选池按事件时间正序。
-- CI web：lint 已修（`#32`）；build TS2322（`onPhasesChanged`/`refresh` 返回类型）已本地修好，待推送确认变绿。
+- CI 已绿（`#34`）：web lint/test/build 与 api tests 通过。
 - 节点编辑：阶段 combobox +「阶段管理」；标签可手写或「选择标签」；MCP `list_tags`。
 
 ## 关键决策
@@ -30,4 +30,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-提交并推送 `onPhasesChanged` 类型修复，确认 GitHub Actions web job 变绿。
+重启/刷新 chronospine MCP 后，用 `list_nodes` 抽查 LongCatAI（或 DeepSeek）正式节点；确认工具可用后再按需继续候选审核。
