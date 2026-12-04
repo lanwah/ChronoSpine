@@ -77,3 +77,4 @@
 - 2026-12-03 — 经 MCP 向 DeepSeek 轴提交模型发布重要节点 22 条候选（`chronospine-candidate-submit`，待 Web 确认）。
 - 2026-12-04 — 候选池卡片样式：长 URL/标题可断行，置信度 chip 不被挤出；弹层滚动预留 scrollbar-gutter。
 - 2026-12-04 — MCP 新增 `list_nodes`（封装 `GET …/nodes`，可选 keyword/tag/phaseId/from/to）；文档与入候选去重流程同步（`apps/mcp` 0.1.3）。
+- 2026-12-04 — 修复 CI web lint：`TimelinePage` 去掉多余 `!!`（`no-extra-boolean-cast`）。

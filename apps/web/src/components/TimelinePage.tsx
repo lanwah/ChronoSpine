@@ -88,7 +88,7 @@ export function TimelinePage({ readOnly = false }: { readOnly?: boolean }) {
   const [detailOpen, setDetailOpen] = useState(false)
   const trackRef = useRef<HTMLDivElement | null>(null)
 
-  const canEdit = !readOnly && !!user && (!!data?.ownerId ? data.ownerId === user.id : true)
+  const canEdit = !readOnly && !!user && (data?.ownerId ? data.ownerId === user.id : true)
 
   const refresh = async () => {
     const timeline =

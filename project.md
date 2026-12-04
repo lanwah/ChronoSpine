@@ -5,10 +5,9 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 
 ## 当前状态
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
-- 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
-- Agent 薄 MCP（`apps/mcp` **0.1.3**）含 `list_nodes`：可查正式轴节点做分析/入候选去重；见 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)。
-- **LongCatAI** 轴已有正式节点与 changelog 向候选；**DeepSeek** 轴仍有待审/已入轴模型与公司里程碑。
-- 候选池按事件时间正序；顶栏「候选池」入口；入候选技能要求提交前 `list_candidates`（推荐 `list_nodes`）去重。
+- 采集主路径：**智能采集**；Agent 薄 MCP（`apps/mcp` **0.1.3**）含 `list_nodes`；见 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)。
+- **LongCatAI** / **DeepSeek** 轴均有正式节点与待审候选；候选池按事件时间正序。
+- CI web 曾因 `TimelinePage` `no-extra-boolean-cast` 失败；本地 lint 已修到 0 error（仍有既有 warnings）。
 - 节点编辑：阶段 combobox +「阶段管理」；标签可手写或「选择标签」；MCP `list_tags`。
 
 ## 关键决策
@@ -31,4 +30,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-重启/刷新 chronospine MCP 后，用 `list_nodes` 抽查 LongCatAI（或 DeepSeek）正式节点；确认工具可用后再按需继续候选审核。
+提交并推送 `TimelinePage` lint 修复，确认 GitHub Actions web job 变绿。
