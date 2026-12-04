@@ -66,7 +66,7 @@ Vite proxies `/api` and `/health` to `http://localhost:5154`.
 
 ### Agent MCP (optional third process)
 
-MCP talks to the **API only** (not the SPA). It submits ingest **candidates**; confirming nodes is done in the Web UI.
+MCP talks to the **API only** (not the SPA). It can list timelines/phases/tags/**nodes**/candidates and submit ingest **candidates**; confirming nodes is done in the Web UI.
 
 1. API must be running (`pnpm dev:api`).
 2. JWT from `POST /api/auth/login` → env `CHRONOSPINE_TOKEN` (see demo login below).

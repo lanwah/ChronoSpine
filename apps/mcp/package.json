@@ -1,9 +1,9 @@
 {
   "name": "@chronospine/mcp",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
-  "description": "Thin MCP wrapper over ChronoSpine REST ingest (candidates only).",
+  "description": "Thin MCP wrapper over ChronoSpine REST (timelines, nodes, candidates).",
   "bin": {
     "chronospine-mcp": "./src/index.ts"
   },

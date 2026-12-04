@@ -216,6 +216,7 @@
   padding: 1.25rem 1.35rem 1.35rem;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -612,6 +613,8 @@ textarea.input {
 
 .ingest-candidate {
   padding: 0.85rem 0.95rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ingest-candidate--editing {
@@ -632,12 +635,22 @@ textarea.input {
 .ingest-candidate__source {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.35rem 0.5rem;
+  min-width: 0;
+}
+
+.ingest-candidate__source a,
+.ingest-candidate__source > span:not(.ingest-source-badge) {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .ingest-source-badge {
   display: inline-block;
+  flex-shrink: 0;
   padding: 0.05rem 0.4rem;
   border-radius: 0.25rem;
   font-size: 0.7rem;
@@ -654,9 +667,23 @@ textarea.input {
 
 .ingest-candidate__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ingest-candidate__head > strong {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ingest-candidate__head > .chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .ingest-candidate__blockers {

@@ -46,7 +46,7 @@ function errorResult(err: unknown) {
 
 const server = new McpServer({
   name: 'chronospine',
-  version: '0.1.2',
+  version: '0.1.3',
 })
 
 server.registerTool(
@@ -107,6 +107,50 @@ server.registerTool(
         'GET',
         `/api/timelines/${encodeURIComponent(timelineId)}/tags`,
       )
+      return textResult(rows)
+    } catch (err) {
+      return errorResult(err)
+    }
+  },
+)
+
+server.registerTool(
+  'list_nodes',
+  {
+    description:
+      'List formal timeline nodes (confirmed events) for analysis or dedupe before submit_candidates. Ordered by occurredAt ascending. Optional filters: keyword, tag, phaseId, from, to (ISO-8601). Does not create or modify nodes.',
+    inputSchema: {
+      timelineId: z.string().min(1).describe('Target timeline id from list_timelines'),
+      keyword: z
+        .string()
+        .optional()
+        .describe('Case-insensitive match on title, summary, or tags'),
+      tag: z.string().optional().describe('Exact tag match (case-insensitive)'),
+      phaseId: z.string().optional().describe('Filter by phase id from list_phases'),
+      from: z
+        .string()
+        .optional()
+        .describe('Inclusive lower bound on occurredAt (ISO-8601)'),
+      to: z
+        .string()
+        .optional()
+        .describe('Inclusive upper bound on occurredAt (ISO-8601)'),
+    },
+  },
+  async ({ timelineId, keyword, tag, phaseId, from, to }) => {
+    try {
+      const config = loadConfig()
+      const qs = new URLSearchParams()
+      if (keyword) qs.set('keyword', keyword)
+      if (tag) qs.set('tag', tag)
+      if (phaseId) qs.set('phaseId', phaseId)
+      if (from) qs.set('from', from)
+      if (to) qs.set('to', to)
+      const query = qs.toString()
+      const path = `/api/timelines/${encodeURIComponent(timelineId)}/nodes${
+        query ? `?${query}` : ''
+      }`
+      const rows = await apiJson<unknown[]>(config, 'GET', path)
       return textResult(rows)
     } catch (err) {
       return errorResult(err)

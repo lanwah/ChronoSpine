@@ -6,10 +6,10 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 ## 当前状态
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 - 采集主路径：**智能采集**（地址或话题 → 抓取/检索 → LLM 拆多条候选）；会话/单 URL/官网仍在下拉中。
-- Agent 候选 REST + 薄 MCP 已落地；已对 **DeepSeek** 轴实测 `submit_candidates`（公司发展里程碑 19 条入候选池，待 Web 确认）。
-- 候选池按事件时间正序；顶栏有独立「候选池」入口；Agent `events` 约定早→晚。
-- 话术规范：采集提问 + MCP 入候选模板见 [docs/mcp-agent-prompt-templates.md](docs/mcp-agent-prompt-templates.md)。
-- 节点编辑：阶段 combobox +「阶段管理」；标签可手写或「选择标签」多选复用；MCP `list_tags` / `GET …/tags`。
+- Agent 薄 MCP（`apps/mcp` **0.1.3**）含 `list_nodes`：可查正式轴节点做分析/入候选去重；见 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)。
+- **LongCatAI** 轴已有正式节点与 changelog 向候选；**DeepSeek** 轴仍有待审/已入轴模型与公司里程碑。
+- 候选池按事件时间正序；顶栏「候选池」入口；入候选技能要求提交前 `list_candidates`（推荐 `list_nodes`）去重。
+- 节点编辑：阶段 combobox +「阶段管理」；标签可手写或「选择标签」；MCP `list_tags`。
 
 ## 关键决策
 - 竖向时间轴仍是核心差异点；横向主视图继续排除在 MVP 外（见 `docs/origin.md`）。
@@ -31,4 +31,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-在节点编辑弹窗验证「选择标签」多选复用；MCP 重载后调用 `list_tags` 对照同一时间轴；再按 [docs/mcp-agent-prompt-templates.md](docs/mcp-agent-prompt-templates.md) 试跑入候选并审核 DeepSeek 轴候选池。
+重启/刷新 chronospine MCP 后，用 `list_nodes` 抽查 LongCatAI（或 DeepSeek）正式节点；确认工具可用后再按需继续候选审核。

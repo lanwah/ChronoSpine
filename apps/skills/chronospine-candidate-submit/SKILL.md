@@ -3,11 +3,11 @@ name: chronospine-candidate-submit
 description: >-
   把本会话已整理好的 ChronoSpine 事件草稿（来自 chronospine-candidate-draft 或其他提问）
   经字段校验/补全后，用 chronospine MCP 的 submit_candidates 写入目标时间轴候选池；
-  不确认入轴。当用户点名 chronospine-candidate-submit、说「用 ChronoSpine MCP 入候选」、
-  「submit_candidates」、或使用「/chronospine-candidate-submit」
+  提交前必须 list_candidates 去重跳过；不确认入轴。当用户点名 chronospine-candidate-submit、
+  说「用 ChronoSpine MCP 入候选」、「submit_candidates」、或使用「/chronospine-candidate-submit」
   「/chronospine-candidate-submit <时间轴名称>」时使用。
   典型：「/chronospine-candidate-submit」或「/chronospine-candidate-submit DeepSeek」。
-version: 1.0.0
+version: 1.1.1
 disable-model-invocation: true
 ---
 
@@ -29,10 +29,12 @@ disable-model-invocation: true
 - **禁止**确认 / 拒绝候选、写入正式时间轴节点（MCP 无 confirm，也不要走 REST 确认）
 - **禁止**编造证据、日期、URL 以凑齐字段
 - 无可用事件草稿时：**禁止**空提交；请用户先跑草稿技能或提供事件列表
+- **禁止**在未调用 `list_candidates` 去重前调用 `submit_candidates`
+- **禁止**对已判定为重复的草稿再次提交（见步骤 3）；整批皆重复 → **禁止**空 `events` 提交，改为汇报「全部跳过」
 
 ## 前置
 
-1. chronospine MCP 已连接（工具：`list_timelines`、`list_phases`、`submit_candidates`、`list_candidates`）  
+1. chronospine MCP 已连接（工具：`list_timelines`、`list_phases`、`list_nodes`、`submit_candidates`、`list_candidates`）  
 2. 调用前用动态工具发现读 schema，再 `CallDynamicTool`（本机命名空间常见为 `user-chronospine`）  
 3. 缺 token / 401 → 提示按仓库 `docs/mcp-agent-ingest.md` 配 `CHRONOSPINE_TOKEN`，中止提交
 
@@ -87,9 +89,35 @@ disable-model-invocation: true
 
 字段细节见 [reference.md](reference.md)；与草稿技能共用约定见 `chronospine-candidate-draft` 的 `reference.md`。
 
-### 3. 写入候选池
+### 3. 提交前查询并去重（强制）
 
-调用 **`submit_candidates`**：
+在**每一次**调用 `submit_candidates` 之前（含中断后重试、用户说「继续」、分批第二批），必须：
+
+1. 调用 **`list_candidates`**，`timelineId` = 目标轴，`status=candidate`（默认即可）。  
+2. **推荐**再调一次 `status=confirmed`，避免与已确认的 ingest 记录撞车。  
+3. **推荐**调用 **`list_nodes`**（正式轴节点），避免与已入轴事件重复提交。  
+4. 将待提交草稿与上述结果对照，**跳过**判定为重复的条目，只把剩余条目送入下一步。
+
+**重复判定（满足任一条即跳过）**
+
+| 条件 | 说明 |
+|------|------|
+| 标题相同 | 去空白后大小写不敏感比较草稿 `title` 与候选 `proposedTitle` / 节点 `Title` |
+| 同源同题 | `sourceUrl` 主机+路径相同（忽略末尾 `/` 与 fragment）且标题相同；节点侧可比 `eventSource.url` |
+| 同题同时 | 标题相同，且日期部分相同（候选用 `publishedAtNormalized`；节点用 `occurredAt`） |
+| 已知指纹 | 若池中条目带 `dedupeFingerprint`，且与即将提交条的「host\|归一化标题\|YYYY-MM-DD」明显一致 |
+
+同题但**日期或 URL 明显不同** → **不**自动跳过（可能是升级版/不同事件）；可在汇报里标「疑似相近，已提交请人工核」。
+
+**中断 / 重试**
+
+- `submit_candidates` 超时、客户端中断、或不确定是否成功 → **禁止**直接整批重提。  
+- 必须先走本步骤 `list_candidates`（及推荐的 `list_nodes`）；已在池中或已入轴的跳过，只提交缺失项。  
+- 若查询显示本批已全部在池中或轴上 → 不调用 `submit_candidates`，直接进入步骤 5 汇报「0 新提交，已全部跳过」。
+
+### 4. 写入候选池
+
+仅当步骤 3 过滤后仍有 ≥1 条事件时，调用 **`submit_candidates`**：
 
 ```json
 {
@@ -99,19 +127,20 @@ disable-model-invocation: true
     "tool": "chronospine-candidate-submit",
     "runId": "<可选：会话或日期戳>"
   },
-  "events": [ /* 早→晚，每条含 title + evidenceSnippets */ ]
+  "events": [ /* 早→晚，已去重，每条含 title + evidenceSnippets */ ]
 }
 ```
 
-可选：再 **`list_candidates`**（`status=candidate`）核对。
+提交成功后**必须**再调一次 **`list_candidates`**（`status=candidate`）核对条数；若返回体带 `dedupeMatches`，在汇报中写明（服务端可能仍创建重复告警条——以步骤 3 预过滤为主）。
 
-### 4. 向用户汇报
+### 5. 向用户汇报
 
 ```markdown
 ## 入候选结果
 - 时间轴：<title>（id 可省略或截短）
 - createdCount：…
-- 去重/跳过提示：（若有）
+- 跳过（已在候选/已确认）：N 条 — 简述标题或「见上批」
+- 去重/服务端提示：（若有 dedupeMatches）
 - 建议阶段：（若 list_phases 有标注）
 
 ## 请你这边
@@ -131,4 +160,6 @@ Agent 不会确认入库。
 
 ## 版本记录
 
+- **1.1.1**（2026-12-04）：去重推荐 `list_nodes`（已入轴正式节点）。
+- **1.1.0**（2026-12-04）：提交前强制 `list_candidates` 去重；中断重试禁止整批重提；汇报含跳过条数。
 - **1.0.0**（2026-12-03）：初版 — 选轴（AskQuestion）→ 字段补全 → submit_candidates；不确认入轴。
