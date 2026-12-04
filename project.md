@@ -7,7 +7,7 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - 阶段 0–4 完成并关闸；MVP 主路径已闭环（见 [plans/mvp-phases.md](plans/mvp-phases.md)）。
 - 采集主路径：**智能采集**；Agent 薄 MCP（`apps/mcp` **0.1.3**）含 `list_nodes`；见 [docs/mcp-agent-ingest.md](docs/mcp-agent-ingest.md)。
 - **LongCatAI** / **DeepSeek** 轴均有正式节点与待审候选；候选池按事件时间正序。
-- CI web 曾因 `TimelinePage` `no-extra-boolean-cast` 失败；本地 lint 已修到 0 error（仍有既有 warnings）。
+- CI web lint 失败已修并推送 `#32`（`TimelinePage` 去掉多余 `!!`）；待确认 Actions 变绿。
 - 节点编辑：阶段 combobox +「阶段管理」；标签可手写或「选择标签」；MCP `list_tags`。
 
 ## 关键决策
@@ -30,4 +30,4 @@ ChronoSpine 是以**竖向时间轴**为核心视图、用于记录与追溯事�
 - API Key 勿提交仓库：用环境变量 `Llm__ApiKey` 或本机覆盖配置。
 
 ## 下一步
-提交并推送 `TimelinePage` lint 修复，确认 GitHub Actions web job 变绿。
+确认最新 push 的 GitHub Actions web job 变绿；通过后可用 `list_nodes` 抽查正式节点。
